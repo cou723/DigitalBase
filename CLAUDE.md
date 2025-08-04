@@ -11,6 +11,463 @@
 - エディタ上で何かしらの参照をゲームオブジェクトに設定するような設計はやめてください。
   - 既定の参照がなかった場合はすぐに停止するようにし、参照に関してはコードから取得するようにしてください。
 
+## Input System（入力システム）
+**必須**: Unity Input System Package（com.unity.inputsystem）を使用すること。旧Input Managerは使用禁止。
+
+### 旧Input System（使用禁止）と新Input System（推奨）の比較
+
+#### ❌ 古い書き方（使用禁止）
+```csharp
+// 旧Input Managerを使った書き方 - 使わないこと
+using UnityEngine;
+
+public class OldInputExample : MonoBehaviour
+{
+    void Update()
+    {
+        // キー入力の取得
+        if (Input.GetKeyDown(KeyCode.A))
+        {
+            Debug.Log("A key pressed");
+        }
+        
+        if (Input.GetKey(KeyCode.A))
+        {
+            Debug.Log("A key held");
+        }
+        
+        if (Input.GetKeyUp(KeyCode.A))
+        {
+            Debug.Log("A key released");
+        }
+        
+        // マウス入力
+        if (Input.GetMouseButtonDown(0))
+        {
+            Debug.Log("Mouse clicked");
+        }
+        
+        // 軸入力
+        float horizontal = Input.GetAxis("Horizontal");
+        float vertical = Input.GetAxis("Vertical");
+    }
+}
+```
+
+#### ✅ 新しい書き方（推奨）
+```csharp
+// 新Input Systemを使った書き方 - こちらを使うこと
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class NewInputExample : MonoBehaviour
+{
+    [Header("Input Actions")]
+    [SerializeField] private InputActionAsset inputActions;
+    
+    private InputAction scaleAction;
+    private InputAction rhythmAction;
+    private InputActionMap gameplayMap;
+    
+    private void Awake()
+    {
+        SetupInputActions();
+    }
+    
+    private void OnEnable()
+    {
+        gameplayMap.Enable();
+    }
+    
+    private void OnDisable()
+    {
+        gameplayMap.Disable();
+    }
+    
+    private void SetupInputActions()
+    {
+        // 方法1: プログラムで作成
+        gameplayMap = new InputActionMap("Gameplay");
+        scaleAction = gameplayMap.AddAction("Scale", InputActionType.Button, "<Keyboard>/a");
+        rhythmAction = gameplayMap.AddAction("Rhythm", InputActionType.Button, "<Keyboard>/j");
+        
+        // コールバック設定
+        scaleAction.started += OnScalePressed;
+        scaleAction.canceled += OnScaleReleased;
+        rhythmAction.started += OnRhythmPressed;
+    }
+    
+    private void OnScalePressed(InputAction.CallbackContext context)
+    {
+        Debug.Log("Scale pressed");
+    }
+    
+    private void OnScaleReleased(InputAction.CallbackContext context)
+    {
+        Debug.Log("Scale released");
+    }
+    
+    private void OnRhythmPressed(InputAction.CallbackContext context)
+    {
+        Debug.Log("Rhythm pressed");
+    }
+    
+    // リアルタイムで状態を確認する場合
+    private void Update()
+    {
+        bool isScalePressed = scaleAction.IsPressed();
+        // IsPressed()を使用して現在の状態を取得
+    }
+}
+```
+
+### Input Actionの作成方法
+
+#### 方法1: プログラムで作成（推奨）
+```csharp
+// 動的にInput Actionを作成
+var gameplayMap = new InputActionMap("Gameplay");
+var moveAction = gameplayMap.AddAction("Move", InputActionType.Value, "<Keyboard>/wasd");
+var jumpAction = gameplayMap.AddAction("Jump", InputActionType.Button, "<Keyboard>/space");
+
+// 複数のキーバインディング
+var multiAction = gameplayMap.AddAction("MultiKey", InputActionType.Button);
+multiAction.AddBinding("<Keyboard>/j");
+multiAction.AddBinding("<Keyboard>/k");
+multiAction.AddBinding("<Keyboard>/l");
+```
+
+#### 方法2: Input Action Assetを使用
+1. Project Window → Create → Input Actions
+2. エディタでアクションを設定
+3. スクリプトから参照
+
+```csharp
+[SerializeField] private InputActionAsset inputActions;
+
+private void Awake()
+{
+    var gameplayMap = inputActions.FindActionMap("Gameplay");
+    var moveAction = gameplayMap.FindAction("Move");
+}
+```
+
+### よく使用するInput Actionパターン
+
+#### 持続的な入力（音階レーン用）
+```csharp
+// 押している間ずっと反応
+var holdAction = map.AddAction("Hold", InputActionType.Button, "<Keyboard>/a");
+holdAction.started += ctx => Debug.Log("Started holding");
+holdAction.canceled += ctx => Debug.Log("Stopped holding");
+
+// リアルタイムチェック
+bool isHolding = holdAction.IsPressed();
+```
+
+#### 瞬間的な入力（リズムレーン用）
+```csharp
+// 押した瞬間のみ反応
+var tapAction = map.AddAction("Tap", InputActionType.Button, "<Keyboard>/j");
+tapAction.started += ctx => Debug.Log("Tapped!");
+```
+
+#### 複数キーの組み合わせ
+```csharp
+// 複数のキーを1つのアクションにまとめる
+var multiKeyAction = map.AddAction("MultiKey", InputActionType.Button);
+multiKeyAction.AddBinding("<Keyboard>/j");
+multiKeyAction.AddBinding("<Keyboard>/k");
+multiKeyAction.AddBinding("<Keyboard>/l");
+```
+
+### 重要な注意点
+1. **InputActionMapは必ずEnable/Disableする**
+2. **OnDisableでDisableを忘れずに呼ぶ**
+3. **コールバックはAwakeで設定、OnEnableでEnable**
+4. **旧Input.GetKey()等は絶対に使用しない**
+5. **namespace競合に注意：UnityEngine.Input vs カスタムnamespace**
+
+## コード管理・保守性
+**原則**: 使われていないコード、古いコード、重複コードは即座に削除する
+
+### 不要コードの削除について
+- **立ち上げ期（開発初期）では特に積極的に不要コードを削除する**
+- 使われていないコードが残ると「コードがある＝実行されている」という前提が崩れる
+- この前提の崩壊はデバッグ効率を著しく低下させる
+- 全てのコードが「使われていない可能性」を持つようになり、調査コストが増大する
+
+### 削除すべきコードの例
+```csharp
+// ❌ 古い実装をコメントアウトして残す - 削除すべき
+// public void OldMethod() 
+// {
+//     // 古い処理...
+// }
+
+// ❌ 使われなくなったクラス全体 - 削除すべき
+public class UnusedManager : MonoBehaviour
+{
+    // もう使わない処理...
+}
+
+// ❌ デバッグ用に作ったテストコード - 削除すべき
+public class TemporaryTest : MonoBehaviour
+{
+    // テスト用の処理...
+}
+```
+
+### 正しいアプローチ
+```csharp
+// ✅ 新しい実装のみを残す
+public void NewMethod()
+{
+    // 新しい処理...
+}
+
+// ✅ 必要に応じてgitログで古い実装を参照可能
+// 古いコードはバージョン管理履歴から確認できるため、削除しても問題ない
+```
+
+### 削除時の注意点
+1. **git commitの前に削除** - 不要コードを含むコミットを避ける
+2. **一括削除よりも段階的削除** - 動作確認しながら進める
+3. **依存関係の確認** - 他のコードから参照されていないことを確認
+4. **テストコードも同様** - 対象のコードを削除したらテストも削除
+
+### 置き換え作業のベストプラクティス
+1. **新しい実装を作成**
+2. **新しい実装のテスト完了**
+3. **古い実装の参照を新しい実装に変更**
+4. **古い実装を即座に削除**
+5. **不要になったimport文、using文も削除**
+
+この原則により、コードベースは常に「生きているコード」のみで構成され、デバッグ・保守効率が最大化される。
+
+## コンポーネント間参照の設計パターン
+
+### ❌ 避けるべきパターン
+
+#### エディタでの手動参照設定
+```csharp
+// エディタで手動設定が必要 - CLAUDE.mdの原則に反する
+public class GameManager : MonoBehaviour
+{
+    [SerializeField] private InputManager inputManager; // エディタ設定必須
+    [SerializeField] private AudioManager audioManager; // エディタ設定必須
+}
+```
+
+### ✅ 推奨パターン
+
+#### パターン1: FindFirstObjectByType（シングルトン的使用）
+```csharp
+// システム管理系コンポーネントに適用
+public class GameManager : MonoBehaviour
+{
+    private InputManager inputManager;
+    private AudioManager audioManager;
+    
+    private void Awake()
+    {
+        // 実行時に自動取得、エディタ設定不要
+        inputManager = FindFirstObjectByType<InputManager>();
+        audioManager = FindFirstObjectByType<AudioManager>();
+        
+        // 必須コンポーネントの存在確認
+        if (inputManager == null)
+        {
+            Debug.LogError("InputManager not found! Please add InputManager to the scene.");
+            enabled = false; // このコンポーネントを無効化
+            return;
+        }
+    }
+}
+```
+
+#### パターン2: 同一GameObject内のコンポーネント取得
+```csharp
+// 同じGameObjectに複数のコンポーネントがある場合
+public class PlayerController : MonoBehaviour
+{
+    private Rigidbody rb;
+    private Animator animator;
+    
+    private void Awake()
+    {
+        // 同一GameObject内から取得
+        rb = GetComponent<Rigidbody>();
+        animator = GetComponent<Animator>();
+        
+        // 必須確認
+        if (rb == null)
+        {
+            Debug.LogError($"Rigidbody component required on {gameObject.name}");
+            enabled = false;
+        }
+    }
+}
+```
+
+#### パターン3: 親子関係での取得
+```csharp
+// 親子関係が明確な場合
+public class UIManager : MonoBehaviour
+{
+    private Button[] menuButtons;
+    private Text scoreText;
+    
+    private void Awake()
+    {
+        // 子オブジェクトから取得
+        menuButtons = GetComponentsInChildren<Button>();
+        
+        // 特定の名前で検索
+        var scoreObject = transform.Find("ScoreText");
+        if (scoreObject != null)
+        {
+            scoreText = scoreObject.GetComponent<Text>();
+        }
+    }
+}
+```
+
+#### パターン4: イベント・コールバック方式
+```csharp
+// 疎結合な通信（推奨）
+public class InputManager : MonoBehaviour
+{
+    // イベントで他のコンポーネントに通知
+    public System.Action<int> OnScalePatternChanged;
+    public System.Action<int> OnRhythmHit;
+    
+    private void OnScalePressed(int laneIndex)
+    {
+        int pattern = GetCurrentScalePattern();
+        OnScalePatternChanged?.Invoke(pattern); // 購読者に通知
+    }
+}
+
+public class AudioManager : MonoBehaviour
+{
+    private InputManager inputManager;
+    
+    private void Awake()
+    {
+        inputManager = FindFirstObjectByType<InputManager>();
+    }
+    
+    private void OnEnable()
+    {
+        if (inputManager != null)
+        {
+            inputManager.OnScalePatternChanged += PlayScaleSound;
+            inputManager.OnRhythmHit += PlayRhythmSound;
+        }
+    }
+    
+    private void OnDisable()
+    {
+        if (inputManager != null)
+        {
+            inputManager.OnScalePatternChanged -= PlayScaleSound;
+            inputManager.OnRhythmHit -= PlayRhythmSound;
+        }
+    }
+}
+```
+
+#### パターン5: Singleton Manager（グローバルアクセス）
+```csharp
+// システム全体で使用されるマネージャー
+public class InputManager : MonoBehaviour
+{
+    public static InputManager Instance { get; private set; }
+    
+    private void Awake()
+    {
+        // Singleton確保
+        if (Instance == null)
+        {
+            Instance = this;
+            DontDestroyOnLoad(gameObject); // 必要に応じて
+        }
+        else
+        {
+            Destroy(gameObject); // 重複削除
+            return;
+        }
+        
+        SetupInputActions();
+    }
+    
+    private void OnDestroy()
+    {
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+    }
+}
+
+// 他のクラスからの使用
+public class GameManager : MonoBehaviour
+{
+    private void Update()
+    {
+        if (InputManager.Instance != null)
+        {
+            int pattern = InputManager.Instance.GetCurrentScalePattern();
+        }
+    }
+}
+```
+
+### 使い分けの指針
+
+| パターン | 適用場面 | メリット | デメリット |
+|---------|---------|---------|-----------|
+| FindFirstObjectByType | システム管理系、1個だけ存在 | 自動取得、設定不要 | 検索コスト |
+| GetComponent | 同一GameObject | 高速、関係明確 | 同一オブジェクト限定 |
+| 親子検索 | UI階層、プレハブ構造 | 階層構造活用 | 構造変更に弱い |
+| イベント方式 | 疎結合通信 | 拡張性高、依存少 | デバッグ複雑 |
+| Singleton | グローバルアクセス | どこからでも参照 | グローバル状態 |
+
+### このプロジェクトでの推奨構成
+```csharp
+// 音楽ゲーム専用の設計例
+public class GameManager : MonoBehaviour
+{
+    // システム管理系はFindFirstObjectByType
+    private InputManager inputManager;
+    private AudioManager audioManager;
+    private UIManager uiManager;
+    
+    private void Awake()
+    {
+        inputManager = FindFirstObjectByType<InputManager>();
+        audioManager = FindFirstObjectByType<AudioManager>();
+        uiManager = FindFirstObjectByType<UIManager>();
+        
+        ValidateManagers();
+    }
+    
+    private void ValidateManagers()
+    {
+        if (inputManager == null) LogErrorAndDisable("InputManager");
+        if (audioManager == null) LogErrorAndDisable("AudioManager");
+        if (uiManager == null) LogErrorAndDisable("UIManager");
+    }
+    
+    private void LogErrorAndDisable(string managerName)
+    {
+        Debug.LogError($"{managerName} not found in scene!");
+        enabled = false;
+    }
+}
+```
+
 # Unity音楽ゲーム開発仕様書
 
 画像や音声など、用意するのが難しいリソースが大量に要求されるのがゲーム開発です。そういったものは自前で適当なものを用意してもいいですが、要件をまとめたうえでこちらに必要なリソースを要求してください。
