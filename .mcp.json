@@ -1,0 +1,10 @@
+{
+    "mcpServers": {
+        "unity-mcp": {
+            "command": "node",
+            "args": [
+                "C:\\Users\\coura\\Documents\\UnityMCP\\build\\index.js"
+            ]
+        }
+    }
+}

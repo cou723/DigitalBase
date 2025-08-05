@@ -654,3 +654,4 @@ public class SettingsManager : MonoBehaviour
 - モバイル対応のため、DrawCall数に注意
 - 音声のレイテンシ対策を必ず実装すること
 - WebGLの制限事項を考慮した実装
+
