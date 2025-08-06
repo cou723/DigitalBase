@@ -263,6 +263,43 @@ dotnet build "C:\Users\coura\DigitalBase\Assembly-CSharp.csproj" --verbosity qui
 - コミット前の最終確認
 - 大規模リファクタリング時の安全確認
 
+### .NET C# Formatter・Linter コマンド
+
+**コードフォーマット**:
+```bash
+# 自分のコードのみフォーマット（.editorconfig設定に従って整形）
+dotnet format "C:\Users\coura\DigitalBase\Assembly-CSharp.csproj" --include "Assets/Scripts" --severity info
+
+# 自分のコードのみチェック（フォーマット実行せずチェックのみ）
+dotnet format "C:\Users\coura\DigitalBase\Assembly-CSharp.csproj" --include "Assets/Scripts" --verify-no-changes --severity info
+```
+
+**推奨設定**:
+- **Formatter**: dotnet format（.NET 6+で標準搭載）
+- **Linter/Analyzer**: StyleCop.Analyzers
+- **設定ファイル**: .editorconfig（プロジェクトルートに配置）
+
+**StyleCop.Analyzers 追加（オプション）**:
+```xml
+<!-- Assembly-CSharp.csprojに追加 -->
+<PackageReference Include="StyleCop.Analyzers" Version="1.1.118" PrivateAssets="all" />
+```
+
+### Unity公式パッケージ警告の効率的管理
+
+**効率的な自分コード警告チェック**:
+```bash
+# 推奨: 自分のコードのみを強制再コンパイル（Unity公式パッケージスキップ）
+dotnet build "C:\Users\coura\DigitalBase\Assembly-CSharp.csproj" --no-dependencies --no-incremental --verbosity quiet
+```
+
+**自動除外される警告**:
+- Unity Input System (com.unity.inputsystem) のCS0649警告
+- Unity Render Pipeline (com.unity.render-pipelines.*) のCS0649警告  
+- Unity Test Framework (com.unity.test-framework) のCS0649警告
+- Unity Searcher (com.unity.searcher) のCS0618廃止API警告
+- Unity Timeline (com.unity.timeline) のUNT0006警告
+
 ### 削除時の注意点
 1. **git commitの前に削除** - 不要コードを含むコミットを避ける
 2. **一括削除よりも段階的削除** - 動作確認しながら進める
