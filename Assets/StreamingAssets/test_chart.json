@@ -1,0 +1,76 @@
+{
+  "songs": [
+    {
+      "id": "test_song_001",
+      "metadata": {
+        "title": "Test Song",
+        "artist": "Claude Code",
+        "duration": 10.0,
+        "audioFileName": "test_song.wav",
+        "previewStart": "2.0"
+      },
+      "charts": [
+        {
+          "difficultyName": "Easy",
+          "difficultyLevel": 1,
+          "chartData": {
+            "songId": "test_song_001",
+            "initialBpm": 120.0,
+            "offset": 0.5,
+            "bpmChanges": [],
+            "notes": [
+              {
+                "measurePosition": 1.0,
+                "rhythmLane": 0,
+                "chordPattern": [0, 0, 0, 0],
+                "noteType": 0
+              },
+              {
+                "measurePosition": 1.5,
+                "rhythmLane": 0,
+                "chordPattern": [0, 0, 0, 1],
+                "noteType": 1
+              },
+              {
+                "measurePosition": 2.0,
+                "rhythmLane": 0,
+                "chordPattern": [0, 0, 1, 0],
+                "noteType": 0
+              },
+              {
+                "measurePosition": 2.5,
+                "rhythmLane": 0,
+                "chordPattern": [0, 0, 1, 1],
+                "noteType": 1
+              },
+              {
+                "measurePosition": 3.0,
+                "rhythmLane": 0,
+                "chordPattern": [0, 1, 0, 1],
+                "noteType": 0
+              },
+              {
+                "measurePosition": 3.5,
+                "rhythmLane": 0,
+                "chordPattern": [1, 0, 1, 0],
+                "noteType": 1
+              },
+              {
+                "measurePosition": 4.0,
+                "rhythmLane": 0,
+                "chordPattern": [1, 1, 1, 1],
+                "noteType": 0
+              },
+              {
+                "measurePosition": 4.5,
+                "rhythmLane": 0,
+                "chordPattern": [0, 0, 0, 0],
+                "noteType": 1
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
