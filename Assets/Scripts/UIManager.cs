@@ -63,7 +63,7 @@ namespace MusicGame.UI
             Debug.Log("Searching for UI elements...");
             
             // RectTransformを持つLaneContainerを探す
-            var containers = FindObjectsOfType<RectTransform>();
+            var containers = FindObjectsByType<RectTransform>(FindObjectsSortMode.None);
             Transform laneContainer = null;
             
             foreach (var container in containers)

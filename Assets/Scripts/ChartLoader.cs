@@ -195,43 +195,43 @@ namespace MusicGame.Chart
     [Serializable]
     public class ChartJsonWrapper
     {
-        public List<SongJsonData> songs;
+        public List<SongJsonData> songs = null!;
     }
     
     [Serializable]
     public class SongJsonData
     {
-        public string id;
-        public SongMetadataJson metadata;
-        public List<DifficultyChartJson> charts;
+        public string id = null!;
+        public SongMetadataJson metadata = null!;
+        public List<DifficultyChartJson> charts = null!;
     }
     
     [Serializable]
     public class SongMetadataJson
     {
-        public string title;
-        public string artist;
+        public string title = null!;
+        public string artist = null!;
         public float duration;
-        public string audioFileName;
-        public string previewStart;
+        public string audioFileName = null!;
+        public string previewStart = null!;
     }
     
     [Serializable]
     public class DifficultyChartJson
     {
-        public string difficultyName;
+        public string difficultyName = null!;
         public int difficultyLevel;
-        public ChartJsonData chartData;
+        public ChartJsonData chartData = null!;
     }
     
     [Serializable]
     public class ChartJsonData
     {
-        public string songId;
+        public string songId = null!;
         public float initialBpm;
         public float offset;
-        public List<BpmChangeJson> bpmChanges;
-        public List<NoteJsonData> notes;
+        public List<BpmChangeJson> bpmChanges = null!;
+        public List<NoteJsonData> notes = null!;
     }
     
     [Serializable]
@@ -246,7 +246,7 @@ namespace MusicGame.Chart
     {
         public float measurePosition;
         public int rhythmLane;
-        public int[] chordPattern;
+        public int[] chordPattern = null!;
         public int noteType; // 0=Scale, 1=Rhythm
     }
 }

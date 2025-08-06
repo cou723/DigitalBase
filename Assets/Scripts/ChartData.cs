@@ -46,8 +46,8 @@ namespace MusicGame.Data
             Debug.Log($"Song ID: {songId}");
             Debug.Log($"Initial BPM: {initialBpm}");
             Debug.Log($"Audio Offset: {offset}s");
-            Debug.Log($"BPM Changes: {bpmChanges?.Count ?? 0}");
-            Debug.Log($"Total Notes: {notes?.Count ?? 0}");
+            Debug.Log($"BPM Changes: {bpmChanges.Count}");
+            Debug.Log($"Total Notes: {notes.Count}");
             
             // ノーツ詳細ログ
             for (int i = 0; i < notes.Count && i < 10; i++) // 最初の10個のみログ出力
