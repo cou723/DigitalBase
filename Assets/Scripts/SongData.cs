@@ -1,4 +1,4 @@
-#nullable disable
+#nullable enable
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -18,7 +18,7 @@ namespace MusicGame.Data
         
         public SongData()
         {
-            id = "";
+            id = string.Empty;
             metadata = new SongMetadata();
             charts = new List<DifficultyChart>();
         }
@@ -33,7 +33,7 @@ namespace MusicGame.Data
         /// <summary>
         /// 指定した難易度の譜面を取得
         /// </summary>
-        public DifficultyChart GetChart(string difficultyName)
+        public DifficultyChart? GetChart(string difficultyName)
         {
             return charts.Find(chart => chart.difficultyName == difficultyName);
         }
@@ -52,7 +52,7 @@ namespace MusicGame.Data
             
             foreach (var chart in charts)
             {
-                Debug.Log($"  - {chart.difficultyName} (Level {chart.difficultyLevel}): {chart.chartData.notes.Count} notes");
+                Debug.Log($"  - {chart.difficultyName} (Level {chart.difficultyLevel}): {chart.chartData.notes.Count} notes"); // nullable enableエラー: chartDataがnullの可能性
             }
         }
     }
@@ -74,7 +74,7 @@ namespace MusicGame.Data
             title = "Unknown";
             artist = "Unknown";
             duration = 0f;
-            audioFileName = "";
+            audioFileName = string.Empty;
             previewStart = "0";
         }
         

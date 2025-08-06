@@ -1,4 +1,4 @@
-#nullable disable
+#nullable enable
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -74,7 +74,7 @@ namespace MusicGame.Chart
         /// <summary>
         /// 特定の楽曲と難易度を指定して譜面データを取得
         /// </summary>
-        public static ChartData LoadSpecificChart(string fileName, string songId, string difficulty)
+        public static ChartData? LoadSpecificChart(string fileName, string songId, string difficulty)
         {
             var songs = LoadChartsFromJson(fileName);
             
@@ -99,7 +99,7 @@ namespace MusicGame.Chart
         /// <summary>
         /// JSON構造からSongDataオブジェクトに変換
         /// </summary>
-        private static SongData ConvertJsonToSongData(SongJsonData jsonData)
+        private static SongData? ConvertJsonToSongData(SongJsonData jsonData)
         {
             try
             {

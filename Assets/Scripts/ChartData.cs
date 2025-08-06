@@ -1,4 +1,4 @@
-#nullable disable
+#nullable enable
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -23,7 +23,7 @@ namespace MusicGame.Data
         
         public ChartData()
         {
-            songId = "";
+            songId = string.Empty;
             initialBpm = 120f;
             offset = 0f;
         }
@@ -42,12 +42,12 @@ namespace MusicGame.Data
         /// </summary>
         public void LogChartInfo()
         {
-            Debug.Log($"=== Chart Data Info ===");
+            Debug.Log("=== Chart Data Info ===");
             Debug.Log($"Song ID: {songId}");
             Debug.Log($"Initial BPM: {initialBpm}");
             Debug.Log($"Audio Offset: {offset}s");
-            Debug.Log($"BPM Changes: {bpmChanges.Count}");
-            Debug.Log($"Total Notes: {notes.Count}");
+            Debug.Log($"BPM Changes: {bpmChanges?.Count ?? 0}");
+            Debug.Log($"Total Notes: {notes?.Count ?? 0}");
             
             // ノーツ詳細ログ
             for (int i = 0; i < notes.Count && i < 10; i++) // 最初の10個のみログ出力

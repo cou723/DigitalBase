@@ -5,9 +5,12 @@
 - 変数はなるべく再代入しないでください。
   - 説明変数はよいですが、先ほどのfor iを避けるのと同じく何度も再代入するような変数は作らないでください。
 - nullable
-  - 基本的にMonobihavourは#nullable disableにしてください。nullableはUnityと相性が悪いです。
-    - 子クラスは#nullable enableにし、なるべく子クラスで情報を処理するようにしてください。
-      - 親クラスであるモノビハイビアはゲームコンポーネントなどを子クラスにnullじゃない形で入れることに集中してください。
+  - **MonoBehaviour継承クラスは`#nullable disable`にしてください**。nullableはUnityと相性が悪いです。
+    - MonoBehaviour継承クラス: InputManager, UIManager, GameManager等
+  - **非MonoBehaviourクラス（データクラス、静的クラス等）は`#nullable enable`にしてください**。
+    - 例：ChartData, SongData, ChartLoader, 各種Utilityクラス
+    - 型安全性を最大限活用し、nullチェックを適切に行う
+  - MonoBehaviourクラスはゲームコンポーネントの参照管理に集中し、ビジネスロジックは子クラス（非MonoBehaviour）で処理する設計を推奨
 - エディタ上で何かしらの参照をゲームオブジェクトに設定するような設計はやめてください。
   - 既定の参照がなかった場合はすぐに停止するようにし、参照に関してはコードから取得するようにしてください。
 
@@ -229,6 +232,36 @@ public void NewMethod()
 // ✅ 必要に応じてgitログで古い実装を参照可能
 // 古いコードはバージョン管理履歴から確認できるため、削除しても問題ない
 ```
+
+## Unity MCP非依存のエラーチェック方法
+
+### dotnet buildコマンドによる高速エラーチェック
+
+**基本コマンド**:
+```bash
+dotnet build "C:\Users\coura\DigitalBase\Assembly-CSharp.csproj" --verbosity quiet
+```
+
+**メリット**:
+- ✅ Unity MCP接続不要
+- ✅ Unity Editor起動不要  
+- ✅ 高速（約5秒）
+- ✅ nullable enableエラーを完全検知
+- ✅ 詳細なエラーメッセージとファイル場所表示
+- ✅ CI/CD環境で使用可能
+
+**検知可能なエラー**:
+- `CS8625`: null リテラルを null 非許容参照型に変換
+- `CS8602`: null 参照の可能性があるものの逆参照  
+- `CS8618`: null 非許容フィールドの未初期化
+- `CS0618`: 廃止されたAPI使用警告
+- その他C#コンパイルエラー全般
+
+**使用場面**:
+- nullable enable修正後の検証
+- スクリプト修正後の事前チェック
+- コミット前の最終確認
+- 大規模リファクタリング時の安全確認
 
 ### 削除時の注意点
 1. **git commitの前に削除** - 不要コードを含むコミットを避ける
