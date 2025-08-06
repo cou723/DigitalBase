@@ -169,6 +169,9 @@ namespace MusicGame.Input
         /// </summary>
         public bool IsScaleLanePressed(int laneIndex)
         {
+            // Null safety checks for EditMode compatibility
+            if (scaleActions == null || laneIndex < 0 || laneIndex >= scaleActions.Length || scaleActions[laneIndex] == null)
+                return false;
             return scaleActions[laneIndex].IsPressed();
         }
         
@@ -177,9 +180,12 @@ namespace MusicGame.Input
         /// </summary>
         public bool IsRhythmPressed()
         {
+            if (rhythmActions == null)
+                return false;
+                
             foreach (var action in rhythmActions)
             {
-                if (action.IsPressed())
+                if (action != null && action.IsPressed())
                     return true;
             }
             return false;

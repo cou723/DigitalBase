@@ -1,6 +1,7 @@
 #nullable disable
 using UnityEngine;
 using MusicGame.Input;
+using MusicGame.UI;
 
 namespace MusicGame.Core
 {
@@ -12,11 +13,13 @@ namespace MusicGame.Core
     {
         // システム管理系はFindFirstObjectByTypeで自動取得
         private InputManager inputManager;
+        private UIManager uiManager;
         
         private void Awake()
         {
             // システム管理系コンポーネントを自動取得
             inputManager = FindFirstObjectByType<InputManager>();
+            uiManager = FindFirstObjectByType<UIManager>();
             
             // 必須コンポーネントの存在確認
             ValidateManagers();
@@ -24,14 +27,19 @@ namespace MusicGame.Core
         
         private void Start()
         {
-            // InputManagerが見つからない場合は早期終了
-            if (inputManager == null) return;
+            // 必須マネージャーが見つからない場合は早期終了
+            if (inputManager == null || uiManager == null) return;
             
-            Debug.Log("=== Music Game Started ===");
+            Debug.Log("=== Music Game Started (Plan 1.2: UI System) ===");
             Debug.Log("Controls:");
             Debug.Log("Scale Lanes: A, S, D, F (hold for sustained input)");
             Debug.Log("Rhythm Lane: J, K, L (tap for instant input)");
-            Debug.Log("Press SPACE to show current input state (InputManager also supports SPACE)");
+            Debug.Log("Press SPACE to show current input state");
+            Debug.Log("UI Features:");
+            Debug.Log("- Scale lanes occupy 75% of screen width");
+            Debug.Log("- Rhythm lane occupies 25% of screen width");
+            Debug.Log("- Lanes change color when pressed (Gray->Cyan)");
+            Debug.Log("- Red judgment line at bottom of screen");
         }
         
         /// <summary>
@@ -42,6 +50,10 @@ namespace MusicGame.Core
             if (inputManager == null)
             {
                 LogErrorAndDisable("InputManager");
+            }
+            if (uiManager == null)
+            {
+                LogErrorAndDisable("UIManager");
             }
         }
         
