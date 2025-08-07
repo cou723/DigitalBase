@@ -239,18 +239,21 @@ public void NewMethod()
 
 **コンパイルエラーチェックコマンド**:
 ```bash
-# Unity Assembly-CSharpコンパイルエラーチェック
-dotnet build "C:\Users\coura\DigitalBase\Assembly-CSharp.csproj" --verbosity quiet
+# Unity Assembly-CSharpコンパイルエラーチェック（clean必須）
+dotnet clean "C:\Users\coura\DigitalBase\Assembly-CSharp.csproj" --verbosity quiet && dotnet build "C:\Users\coura\DigitalBase\Assembly-CSharp.csproj" --verbosity quiet
 ```
 
 **メリット**:
 - ✅ Unity MCP接続不要
 - ✅ Unity Editor起動不要  
-- ✅ 高速（約5秒）
 - ✅ nullable enableエラーを完全検知
 - ✅ 詳細なエラーメッセージとファイル場所表示
 - ✅ CI/CD環境で使用可能
-- ✅ Unity公式パッケージ警告を自動除外
+
+**重要な注意点**:
+- **dotnet clean必須**: キャッシュされたビルド結果をクリアしないと正確なエラー検知ができない
+- **実行時間**: clean + buildで約30-40秒（cleanなしの5秒から増加）
+- **確実性**: cleanにより常に最新のコード状態でのコンパイル結果を取得
 
 **検知可能なエラー**:
 - `CS8625`: null リテラルを null 非許容参照型に変換
