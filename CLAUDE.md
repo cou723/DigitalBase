@@ -323,6 +323,41 @@ public class GameManager : MonoBehaviour
 
 ### ✅ 推奨パターン
 
+#### パターン0: RequireComponent + GetComponent（コンポーネントアタッチ）
+```csharp
+// エディタでコンポーネントをアタッチ、コードで参照取得
+[RequireComponent(typeof(AudioSource))]
+public class AudioManager : MonoBehaviour
+{
+    private AudioSource audioSource;
+    
+    private void Awake()
+    {
+        // エディタで確実にアタッチされているコンポーネントを取得
+        audioSource = GetComponent<AudioSource>();
+        
+        // RequireComponentにより、AudioSourceが存在することが保証される
+        // nullチェック不要（RequireComponentが自動アタッチを強制）
+    }
+}
+```
+
+**使用場面**:
+- Unity標準コンポーネント（AudioSource, Rigidbody, Collider等）
+- 確実に必要なコンポーネント
+- Inspector設定が必要なコンポーネント（音量、物理設定等）
+
+**メリット**:
+- エディタ上でコンポーネント設定が可能（Inspector設定活用）
+- RequireComponentによる確実な存在保証
+- 設定忘れ防止（自動アタッチ機能）
+- パフォーマンス向上（GetComponentの1回実行のみ）
+
+**注意点**:
+- エディタでのコンポーネントアタッチは必須
+- RequireComponent属性を必ず使用して自動アタッチを活用
+- Unity標準コンポーネント以外では使用を控える
+
 #### パターン1: FindFirstObjectByType（シングルトン的使用）
 ```csharp
 // システム管理系コンポーネントに適用

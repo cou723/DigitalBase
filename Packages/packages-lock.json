@@ -11,6 +11,13 @@
       },
       "hash": "8c70fa7f7e6ed224a4a7d7587331bf5b2ceab20f"
     },
+    "com.github-glitchenzo.nugetforunity": {
+      "version": "https://github.com/GlitchEnzo/NuGetForUnity.git?path=/src/NuGetForUnity",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "a7c6b49a0141a5bff9b1983e38137522ef61977d"
+    },
     "com.unity.ai.navigation": {
       "version": "2.0.7",
       "depth": 0,

@@ -3,6 +3,8 @@ using UnityEngine;
 using UnityEngine.UI;
 using MusicGame.Input;
 using MusicGame.Core;
+using System.Linq;
+using CSharpFunctionalExtensions;
 
 namespace MusicGame.UI
 {
@@ -62,87 +64,136 @@ namespace MusicGame.UI
         {
             Debug.Log("Searching for UI elements...");
             
-            // RectTransformを持つLaneContainerを探す
-            var containers = FindObjectsByType<RectTransform>(FindObjectsSortMode.None);
-            Transform laneContainer = null;
-            
-            foreach (var container in containers)
+            // LaneContainer検索
+            var laneContainerResult = FindLaneContainer();
+            if (laneContainerResult.IsFailure)
             {
-                if (container.name == "LaneContainer" && container.GetComponent<RectTransform>() != null)
-                {
-                    laneContainer = container;
-                    break;
-                }
-            }
-            
-            if (laneContainer == null)
-            {
-                Debug.LogError("LaneContainer with RectTransform not found!");
+                Debug.LogError(laneContainerResult.Error);
                 return;
             }
             
+            var laneContainer = laneContainerResult.Value;
             Debug.Log($"Found LaneContainer: {laneContainer.name}");
             
-            // 各レーンを検索
-            for (int i = 0; i < 4; i++)
-            {
-                var scaleLane = laneContainer.Find($"ScaleLane_{i + 1}");
-                if (scaleLane != null)
-                {
-                    scaleLaneImages[i] = scaleLane.GetComponent<Image>();
-                    if (scaleLaneImages[i] != null)
-                    {
-                        scaleLaneImages[i].color = defaultLaneColor;
-                        Debug.Log($"Found ScaleLane_{i + 1}");
-                    }
-                }
-            }
-            
-            // リズムレーン
-            var rhythmLane = laneContainer.Find("RhythmLane"); 
-            if (rhythmLane != null)
-            {
-                rhythmLaneImage = rhythmLane.GetComponent<Image>();
-                if (rhythmLaneImage != null)
-                {
-                    rhythmLaneImage.color = defaultLaneColor;
-                    Debug.Log("Found RhythmLane");
-                }
-            }
-            
-            // 判定ライン
-            var judgmentLine = laneContainer.Find("JudgmentLine");
-            if (judgmentLine != null)
-            {
-                judgmentLineImage = judgmentLine.GetComponent<Image>();
-                if (judgmentLineImage != null)
-                {
-                    judgmentLineImage.color = judgmentLineColor;
-                    Debug.Log("Found JudgmentLine");
-                }
-            }
+            // 各UI要素を検索・設定
+            InitializeScaleLanes(laneContainer);
+            InitializeRhythmLane(laneContainer);
+            InitializeJudgmentLine(laneContainer);
             
             Debug.Log("UI elements search completed");
+        }
+        
+        /// <summary>
+        /// LaneContainerを検索
+        /// </summary>
+        private Result<Transform> FindLaneContainer()
+        {
+            var laneContainer = FindObjectsByType<RectTransform>(FindObjectsSortMode.None)
+                .FirstOrDefault(container => 
+                    container.name == "LaneContainer" && 
+                    container.GetComponent<RectTransform>() != null);
+                    
+            return laneContainer != null 
+                ? Result.Success((Transform)laneContainer)
+                : Result.Failure<Transform>("LaneContainer with RectTransform not found!");
+        }
+        
+        /// <summary>
+        /// 音階レーンの初期化
+        /// </summary>
+        private void InitializeScaleLanes(Transform laneContainer)
+        {
+            var scaleLaneSetups = Enumerable.Range(0, 4)
+                .Select(i => new { 
+                    Index = i, 
+                    Transform = laneContainer.Find($"ScaleLane_{i + 1}") 
+                })
+                .Where(x => x.Transform != null)
+                .Select(x => new { 
+                    x.Index, 
+                    Image = x.Transform.GetComponent<Image>() 
+                })
+                .Where(x => x.Image != null)
+                .ToList();
+                
+            foreach (var setup in scaleLaneSetups)
+                SetupScaleLane(setup.Index, setup.Image);
+        }
+        
+        /// <summary>
+        /// 単一音階レーンの設定
+        /// </summary>
+        private void SetupScaleLane(int index, Image image)
+        {
+            scaleLaneImages[index] = image;
+            image.color = defaultLaneColor;
+            Debug.Log($"Found ScaleLane_{index + 1}");
+        }
+        
+        /// <summary>
+        /// リズムレーンの初期化
+        /// </summary>
+        private void InitializeRhythmLane(Transform laneContainer)
+        {
+            var rhythmTransform = laneContainer.Find("RhythmLane");
+            var rhythmImage = rhythmTransform?.GetComponent<Image>();
+            
+            if (rhythmImage != null)
+            {
+                rhythmLaneImage = rhythmImage;
+                rhythmLaneImage.color = defaultLaneColor;
+                Debug.Log("Found RhythmLane");
+            }
+        }
+        
+        /// <summary>
+        /// 判定ラインの初期化
+        /// </summary>
+        private void InitializeJudgmentLine(Transform laneContainer)
+        {
+            var judgmentTransform = laneContainer.Find("JudgmentLine");
+            var judgmentImage = judgmentTransform?.GetComponent<Image>();
+            
+            if (judgmentImage != null)
+            {
+                judgmentLineImage = judgmentImage;
+                judgmentLineImage.color = judgmentLineColor;
+                Debug.Log("Found JudgmentLine");
+            }
         }
         
         private void UpdateLaneColors()
         {
             // 音階レーンの色更新
-            for (int i = 0; i < 4; i++)
-            {
-                if (scaleLaneImages[i] != null)
-                {
-                    bool isPressed = inputManager.IsScaleLanePressed(i);
-                    scaleLaneImages[i].color = isPressed ? pressedLaneColor : defaultLaneColor;
-                }
-            }
+            var laneUpdates = scaleLaneImages
+                .Select((image, index) => new { Image = image, Index = index })
+                .Where(x => x.Image != null)
+                .ToList();
+                
+            foreach (var update in laneUpdates)
+                UpdateScaleLaneColor(update.Image, update.Index);
             
             // リズムレーンの色更新
             if (rhythmLaneImage != null)
-            {
-                bool rhythmPressed = inputManager.IsRhythmPressed();
-                rhythmLaneImage.color = rhythmPressed ? pressedLaneColor : defaultLaneColor;
-            }
+                UpdateRhythmLaneColor();
+        }
+        
+        /// <summary>
+        /// 単一音階レーンの色更新
+        /// </summary>
+        private void UpdateScaleLaneColor(Image laneImage, int index)
+        {
+            bool isPressed = inputManager.IsScaleLanePressed(index);
+            laneImage.color = isPressed ? pressedLaneColor : defaultLaneColor;
+        }
+        
+        /// <summary>
+        /// リズムレーンの色更新
+        /// </summary>
+        private void UpdateRhythmLaneColor()
+        {
+            bool rhythmPressed = inputManager.IsRhythmPressed();
+            rhythmLaneImage.color = rhythmPressed ? pressedLaneColor : defaultLaneColor;
         }
         
         private void LogUILayout()
