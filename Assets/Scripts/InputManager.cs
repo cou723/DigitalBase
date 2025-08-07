@@ -1,6 +1,7 @@
 #nullable disable
 using UnityEngine;
 using UnityEngine.InputSystem;
+using MusicGame.Audio;
 
 namespace MusicGame.Input
 {
@@ -16,9 +17,20 @@ namespace MusicGame.Input
         private InputAction[] rhythmActions = new InputAction[3]; // J, K, L
         private InputAction spaceAction; // デバッグ用
         
+        // AudioManager参照（リズムイベント連携用）
+        private AudioManager audioManager;
+        
         private void Awake()
         {
             SetupInputActions();
+            
+            // AudioManagerを自動取得（CLAUDE.mdの推奨パターン）
+            audioManager = FindFirstObjectByType<AudioManager>();
+            if (audioManager == null)
+            {
+                Debug.LogWarning("AudioManager not found! Rhythm audio feedback will not work.");
+            }
+            // AudioManager接続完了（ログ削除）
         }
         
         private void OnEnable()
@@ -33,11 +45,7 @@ namespace MusicGame.Input
         
         private void Start()
         {
-            Debug.Log("=== Music Game Input System Started ===");
-            Debug.Log("Controls:");
-            Debug.Log("Scale Lanes: A, S, D, F (hold for sustained input)");
-            Debug.Log("Rhythm Lane: J, K, L (tap for instant input)");
-            Debug.Log("Press SPACE to show current input state");
+            // Input System準備完了（ログは必要に応じてenableLoggingで制御）
         }
         
         private void SetupInputActions()
@@ -86,22 +94,21 @@ namespace MusicGame.Input
         
         private void OnScalePressed(int laneIndex)
         {
-            char key = GetScaleKeyName(laneIndex);
-            Debug.Log($"Scale Lane {laneIndex + 1} ({key}) Pressed");
-            LogCurrentScalePattern();
+            // 音階レーン押下処理（必要に応じてイベント追加）
         }
         
         private void OnScaleReleased(int laneIndex)
         {
-            char key = GetScaleKeyName(laneIndex);
-            Debug.Log($"Scale Lane {laneIndex + 1} ({key}) Released");
-            LogCurrentScalePattern();
+            // 音階レーン離上処理（必要に応じてイベント追加）
         }
         
         private void OnRhythmHit(int laneIndex)
         {
-            char key = GetRhythmKeyName(laneIndex);
-            Debug.Log($"Rhythm Lane Hit ({key})");
+            // リズムイベント発生時にAudioManagerで音階パターンを再生
+            if (audioManager != null)
+            {
+                audioManager.PlayCurrentScalePattern();
+            }
         }
         
         private char GetScaleKeyName(int index)

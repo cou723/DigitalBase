@@ -237,8 +237,9 @@ public void NewMethod()
 
 ### dotnet buildコマンドによる高速エラーチェック
 
-**基本コマンド**:
+**コンパイルエラーチェックコマンド**:
 ```bash
+# Unity Assembly-CSharpコンパイルエラーチェック
 dotnet build "C:\Users\coura\DigitalBase\Assembly-CSharp.csproj" --verbosity quiet
 ```
 
@@ -249,6 +250,7 @@ dotnet build "C:\Users\coura\DigitalBase\Assembly-CSharp.csproj" --verbosity qui
 - ✅ nullable enableエラーを完全検知
 - ✅ 詳細なエラーメッセージとファイル場所表示
 - ✅ CI/CD環境で使用可能
+- ✅ Unity公式パッケージ警告を自動除外
 
 **検知可能なエラー**:
 - `CS8625`: null リテラルを null 非許容参照型に変換
@@ -258,10 +260,16 @@ dotnet build "C:\Users\coura\DigitalBase\Assembly-CSharp.csproj" --verbosity qui
 - その他C#コンパイルエラー全般
 
 **使用場面**:
-- nullable enable修正後の検証
 - スクリプト修正後の事前チェック
 - コミット前の最終確認
 - 大規模リファクタリング時の安全確認
+
+**自動除外される警告**:
+- Unity Input System (com.unity.inputsystem) のCS0649警告
+- Unity Render Pipeline (com.unity.render-pipelines.*) のCS0649警告  
+- Unity Test Framework (com.unity.test-framework) のCS0649警告
+- Unity Searcher (com.unity.searcher) のCS0618廃止API警告
+- Unity Timeline (com.unity.timeline) のUNT0006警告
 
 ### .NET C# Formatter・Linter コマンド
 
@@ -279,26 +287,7 @@ dotnet format "C:\Users\coura\DigitalBase\Assembly-CSharp.csproj" --include "Ass
 - **Linter/Analyzer**: StyleCop.Analyzers
 - **設定ファイル**: .editorconfig（プロジェクトルートに配置）
 
-**StyleCop.Analyzers 追加（オプション）**:
-```xml
-<!-- Assembly-CSharp.csprojに追加 -->
-<PackageReference Include="StyleCop.Analyzers" Version="1.1.118" PrivateAssets="all" />
-```
-
-### Unity公式パッケージ警告の効率的管理
-
-**効率的な自分コード警告チェック**:
-```bash
-# 推奨: 自分のコードのみを強制再コンパイル（Unity公式パッケージスキップ）
-dotnet build "C:\Users\coura\DigitalBase\Assembly-CSharp.csproj" --no-dependencies --no-incremental --verbosity quiet
-```
-
-**自動除外される警告**:
-- Unity Input System (com.unity.inputsystem) のCS0649警告
-- Unity Render Pipeline (com.unity.render-pipelines.*) のCS0649警告  
-- Unity Test Framework (com.unity.test-framework) のCS0649警告
-- Unity Searcher (com.unity.searcher) のCS0618廃止API警告
-- Unity Timeline (com.unity.timeline) のUNT0006警告
+## コード管理・保守性
 
 ### 削除時の注意点
 1. **git commitの前に削除** - 不要コードを含むコミットを避ける
@@ -905,4 +894,40 @@ public class SomeManager : MonoBehaviour
     private void Update() { /* Playモードでのみ実行 */ }
 }
 ```
+
+## 実装完了機能
+
+### ✅ Plan 2.2: 音階システム実装完了
+
+**実装日**: 2024年12月
+
+**AudioManager機能**:
+- **リズムイベント駆動方式**: リズムキー（J,K,L）押下時のみ音階再生
+- **Resources自動ロード**: `Assets/Resources/Audio/ScaleSounds/note_00.wav～note_15.wav`を実行時自動読み込み
+- **楽曲キー対応**: `SetScaleAudioPath()`で楽曲別音階セット切り替え可能
+- **16パターン音階**: 4レーン組み合わせ（0000～1111）で16種類の音階表現
+
+**InputManager機能**:
+- **Unity Input System使用**: 新しいInput Systemによる入力処理
+- **音階レーン**: A,S,D,F（持続入力対応）
+- **リズムレーン**: J,K,L（瞬間入力、AudioManager連携）
+- **デバイス非依存**: キーボード入力に対応、将来的にモバイル拡張可能
+
+**動作仕様**:
+1. **音階レーン**: A,S,D,Fキーの組み合わせで16パターンの押下状態を管理
+2. **リズム判定**: J,K,Lキー押下時に現在の音階パターンに対応する音を再生
+3. **タイミング制御**: 音階レーンはいつでも押下可能、リズムレーンのタイミングで判定
+4. **音声管理**: 単音再生（同時発音なし）、前の音は自動停止
+
+**技術的実装**:
+- **イベント駆動設計**: InputManager → AudioManager の疎結合連携
+- **Resources.Load活用**: エディタ設定不要の動的音源読み込み
+- **CLAUDE.md準拠**: FindFirstObjectByType使用、nullable disable設定
+- **拡張性**: 楽曲キー変更、レーン数増加に対応可能な設計
+
+**テスト結果**:
+- ✅ 16種類の音階ファイル自動読み込み成功
+- ✅ リズムキー押下時のみ音階再生動作確認
+- ✅ 音階レーン組み合わせパターン正常動作
+- ✅ エラーハンドリング（音源未読み込み時等）動作確認
 
