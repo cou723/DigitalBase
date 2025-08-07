@@ -10,11 +10,14 @@ namespace MusicGame.Audio
     /// </summary>
     public class AudioManager : MonoBehaviour
     {
+        // 音階システム定数
+        private const int SCALE_PATTERN_COUNT = 16; // 4レーンの組み合わせパターン数（2^4）
+        private const int SCALE_LANES_COUNT = 4;    // 音階レーン数
         [Header("Audio Sources")]
         [SerializeField] private AudioSource audioSource;
         
         [Header("Scale Audio Clips - Auto Loaded from Resources")]
-        [SerializeField] private AudioClip[] scaleClips = new AudioClip[16];
+        [SerializeField] private AudioClip[] scaleClips = new AudioClip[SCALE_PATTERN_COUNT];
         
         [Header("Scale Audio Settings")]
         [SerializeField] private string scaleAudioPath = "Audio/ScaleSounds"; // Resources内のパス
@@ -29,9 +32,9 @@ namespace MusicGame.Audio
         private void Awake()
         {
             // scaleClips配列を明示的に初期化
-            if (scaleClips == null || scaleClips.Length != 16)
+            if (scaleClips == null || scaleClips.Length != SCALE_PATTERN_COUNT)
             {
-                scaleClips = new AudioClip[16];
+                scaleClips = new AudioClip[SCALE_PATTERN_COUNT];
             }
             
             // InputManagerを自動取得（CLAUDE.mdの推奨パターン）
@@ -106,7 +109,7 @@ namespace MusicGame.Audio
             
             if (enableLogging)
             {
-                Debug.Log($"Scale Audio Loading Complete: {loadedCount}/16 loaded, {failedCount} failed");
+                Debug.Log($"Scale Audio Loading Complete: {loadedCount}/{SCALE_PATTERN_COUNT} loaded, {failedCount} failed");
             }
             
             if (loadedCount == 0)
@@ -115,7 +118,7 @@ namespace MusicGame.Audio
             }
             else if (failedCount > 0)
             {
-                Debug.LogWarning($"Partially loaded: {loadedCount}/16 clips available");
+                Debug.LogWarning($"Partially loaded: {loadedCount}/{SCALE_PATTERN_COUNT} clips available");
             }
         }
         
@@ -168,7 +171,7 @@ namespace MusicGame.Audio
         private string GetNoteNameForPattern(int pattern)
         {
             // C2基準での半音階マッピング（テスト用）
-            string[] noteNames = {
+            string[] noteNames = new string[SCALE_PATTERN_COUNT] {
                 "C2",  "C#2", "D2",  "D#2", "E2",  "F2",  "F#2", "G2",   // 0-7
                 "G#2", "A2",  "A#2", "B2",  "C3",  "C#3", "D3",  "D#3"   // 8-15
             };
@@ -197,7 +200,7 @@ namespace MusicGame.Audio
                 }
             }
             
-            Debug.Log($"Audio Clips Status: {assignedCount}/16 assigned, {missingCount} missing");
+            Debug.Log($"Audio Clips Status: {assignedCount}/{SCALE_PATTERN_COUNT} assigned, {missingCount} missing");
             
             if (missingCount > 0)
             {
@@ -211,10 +214,10 @@ namespace MusicGame.Audio
         private void LogScaleMapping()
         {
             Debug.Log("=== Scale Pattern Mapping (Test: C2 Base) ===");
-            for (int i = 0; i < 16; i += 4)
+            for (int i = 0; i < SCALE_PATTERN_COUNT; i += SCALE_LANES_COUNT)
             {
                 string line = "";
-                for (int j = i; j < i + 4 && j < 16; j++)
+                for (int j = i; j < i + SCALE_LANES_COUNT && j < SCALE_PATTERN_COUNT; j++)
                 {
                     string binary = System.Convert.ToString(j, 2).PadLeft(4, '0');
                     string noteName = GetNoteNameForPattern(j);
