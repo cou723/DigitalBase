@@ -321,6 +321,21 @@ public class GameManager : MonoBehaviour
 }
 ```
 
+### 🔥 重要な設計原則
+
+#### 定数GameObjectの事前配置
+**固定的で変更されないGameObjectは、コードで動的作成せずシーンにあらかじめ配置する**
+
+**あらかじめ配置すべきもの**:
+- NoteContainer（ノーツ表示用の固定コンテナ）
+- UIコンテナ（LaneContainer等）
+- 固定的なシステムオブジェクト
+
+**動的作成すべきもの**:
+- Prefabインスタンス（ノーツオブジェクト等）
+- 可変数のゲームオブジェクト
+- 実行時に数が決まるオブジェクト
+
 ### ✅ 推奨パターン
 
 #### パターン0: RequireComponent + GetComponent（コンポーネントアタッチ）
@@ -754,6 +769,30 @@ public class SettingsManager : MonoBehaviour
 - 音声のレイテンシ対策を必ず実装すること
 - WebGLの制限事項を考慮した実装
 
+## Unity MCP Play Mode制御
+
+### Play Mode 実行・停止
+**MCPでUnity Play Modeを制御可能**:
+```bash
+# Play Mode 開始・停止のトグル
+mcp__mcp-unity__execute_menu_item("Edit/Play Mode/Play")
+```
+
+**動作**:
+- 現在Editモード → Play Mode開始
+- 現在Playモード → Edit Mode（停止）
+- トグル動作のため、同じコマンドで開始・停止両方が可能
+
+**使用場面**:
+- スクリプト修正後の動作テスト
+- ログ確認のためのPlay Mode実行
+- テスト完了後の停止
+
+**注意点**:
+- **Play Mode開始後は約5秒間MCP接続が途切れる**（Unityビルド処理のため）
+- 接続復旧を待ってからログ確認を行う
+- `Connection closed`や`Connection failed`は一時的な現象
+
 ## MCP（Model Context Protocol）接続エラー時の対応
 
 ### 基本原則
@@ -785,6 +824,36 @@ MCP接続エラーが発生しました。現在Unityの状態を確認できま
 - **技術的な問題は技術的に解決する**: 無意味なアクションで回避しない
 - **透明性を保つ**: 問題を隠さず、状況を正確に伝える
 - **効率を重視**: ユーザーの時間を無駄にしない誠実な対応を心がける
+
+## Unity ログ確認方法
+
+### 基本原則
+**Unityのログを見る際は、MCPではなくBashツールでEditor.logファイルを直接確認する**
+
+### ログファイル直接確認
+**Unity Editorログファイル場所**: `C:\Users\coura\AppData\Local\Unity\Editor\Editor.log`
+
+**推奨確認コマンド**:
+```bash
+# 最新50行を確認
+powershell.exe -Command "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Get-Content C:\Users\coura\AppData\Local\Unity\Editor\Editor.log | Select-Object -Last 50"
+
+# 特定キーワードを検索
+powershell.exe -Command "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Get-Content C:\Users\coura\AppData\Local\Unity\Editor\Editor.log | Select-String 'Plan|Note|Spawn|Test'"
+
+# エラーログのみ確認
+powershell.exe -Command "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Get-Content C:\Users\coura\AppData\Local\Unity\Editor\Editor.log | Select-String 'Error|Exception|error'"
+```
+
+**重要**: 
+- ✅ **動作確認済み**: `powershell.exe -Command`コマンドは正常動作
+- ❌ 複雑なSelect-String -Aオプション等は環境により不安定
+- ✅ 基本的なSelect-String、Select-Objectは問題なし
+
+### MCP get_console_logsの制限
+- MCPのget_console_logsは信頼性に限界がある
+- 実際のゲームログが取得できない場合が多い
+- 重要な確認作業では必ずEditor.logファイルを直接確認する
 
 ## Unity スクリプト再コンパイル・リロード対応
 
