@@ -21,7 +21,10 @@
       "Bash(git add:*)",
       "Bash(dotnet build:*)",
       "Bash(dotnet clean:*)",
-      "mcp__mcp-unity__add_asset_to_scene"
+      "mcp__mcp-unity__add_asset_to_scene",
+      "Bash(mkdir:*)",
+      "Bash(move:*)",
+      "mcp__mcp-unity__run_tests"
     ],
     "deny": []
   },

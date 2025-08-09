@@ -9,11 +9,11 @@ using System.Linq;
 namespace MusicGame.Tests
 {
     /// <summary>
-    /// Plan 3.0: 基盤データ構造テストクラス
+    /// モジュール2.5.1: 基盤データ構造テストクラス
     /// Note, Staff, SheetMusic, NoteViewの動作確認
     /// AudioManager式Result型エラーハンドリングのテスト
     /// </summary>
-    public class Plan3DataTest : MonoBehaviour
+    public class Module251Test : MonoBehaviour
     {
         [Header("Test Execution")]
         [SerializeField] private bool runTestsOnStart = false;
@@ -30,7 +30,7 @@ namespace MusicGame.Tests
         [ContextMenu("Run All Tests")]
         public void RunAllTests()
         {
-            Debug.Log("=== Plan 3.0 Data Structure Tests Started ===");
+            Debug.Log("=== Module 2.5.1 Data Structure Tests Started ===");
             
             int passedTests = 0;
             int totalTests = 0;
@@ -48,7 +48,7 @@ namespace MusicGame.Tests
             Debug.Log($"=== Test Results: {passedTests}/{totalTests} Passed ===");
             if (passedTests == totalTests)
             {
-                Debug.Log("<color=green>✓ All Plan 3.0 data structure tests passed!</color>");
+                Debug.Log("<color=green>✓ All Module 2.5.1 data structure tests passed!</color>");
             }
             else
             {

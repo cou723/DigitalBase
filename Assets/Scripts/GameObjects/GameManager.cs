@@ -61,14 +61,14 @@ namespace MusicGame.Core
             Debug.Log("- Lanes change color when pressed (Gray->Cyan)");
             Debug.Log("- Red judgment line at bottom of screen");
             
-            // Plan 2.3: ノーツシステム開始メッセージ
+            // モジュール2.5.2: ノーツシステム開始メッセージ
             if (noteSystemInitialized)
             {
-                Debug.Log("=== Plan 2.3: Note Display System Started ===");
+                Debug.Log("=== モジュール2.5.2: Note Spawner System Started ===");
                 Debug.Log("- Test mode enabled: 30 seconds of notes at BPM 120");
                 Debug.Log("- Notes will spawn from top and move to judgment line");
                 Debug.Log("- Pool system managing up to 200 note objects");
-                noteSpawner?.LogPoolStatus();
+                Debug.Log($"NoteSpawner status: {noteSpawner?.GetDebugInfo()}");
             }
         }
 
@@ -194,56 +194,45 @@ namespace MusicGame.Core
         }
         
         /// <summary>
-        /// Plan 2.3: ノーツ表示システムの初期化
-        /// シーン配置方式でリフレクション依存を排除
+        /// モジュール2.5.2: NoteSpawnerの初期化
+        /// 新しいQueue&lt;NoteView&gt;方式のスポナーシステム
         /// </summary>
         private void InitializeNoteSystem()
         {
-            Debug.Log("=== Plan 2.3: Note System Initialization Started ===");
+            Debug.Log("=== モジュール2.5.2: NoteSpawner Initialization Started ===");
             
             try
             {
                 // NoteSpawnerコンポーネントを動的に追加
                 noteSpawner = gameObject.AddComponent<NoteSpawner>();
                 
-                // Plan 2.4: Resources から双方向Note Prefabを読み込み
-                var notePrefab = Resources.Load<GameObject>("SingleNotePrefab"); // Plan 2.4: 単押し専用
-                var longNotePrefab = Resources.Load<GameObject>("LongNotePrefab"); // Plan 2.4: 長押し専用
+                // モジュール2.5.2: 新しいNoteSpawnerはPrefabを内部管理
+                var notePrefab = Resources.Load<GameObject>("SingleNotePrefab"); // 互換性のためチェックのみ
+                var longNotePrefab = Resources.Load<GameObject>("LongNotePrefab"); // 互換性のためチェックのみ
                 
                 if (notePrefab == null)
                 {
-                    Debug.LogError("SingleNotePrefab not found in Resources folder! Please ensure SingleNotePrefab is in Assets/Resources/ directory");
-                    return;
+                    Debug.LogWarning("SingleNotePrefab not found in Resources - New NoteSpawner will use internal prefab management");
                 }
                 
                 if (longNotePrefab == null)
                 {
-                    Debug.LogError("LongNotePrefab not found in Resources folder! Please ensure LongNotePrefab is in Assets/Resources/ directory");
-                    return;
+                    Debug.LogWarning("LongNotePrefab not found in Resources - New NoteSpawner will use internal prefab management");
                 }
                 
-                // NoteContainerを取得または作成
-                var noteContainer = GetOrCreateNoteContainer();
-                if (noteContainer == null)
-                {
-                    Debug.LogError("Failed to get or create Note Container");
-                    return;
-                }
-                
-                // Plan 2.4: NoteSpawnerの設定（双方向プレファブ）
-                noteSpawner.singleNotePrefab = notePrefab; // 既存のnotePrefabを単押し用として使用
-                noteSpawner.longNotePrefab = longNotePrefab; // Plan 2.4: 長押し用プレファブ
-                noteSpawner.noteContainer = noteContainer;
+                // モジュール2.5.2: 新しいNoteSpawnerは内部でContainer管理
+                // GetOrCreateNoteContainer()は新しいSpawner内部で実行される
+                Debug.Log("New NoteSpawner will manage NoteContainer internally");
                 
                 noteSystemInitialized = true;
-                Debug.Log("Note System initialized successfully!");
-                Debug.Log("- Single Note Prefab loaded from Resources");
-                Debug.Log("- Long Note Prefab loaded from Resources");
-                Debug.Log("- Note Container created in scene and assigned");
-                Debug.Log("- Test mode will run for 30 seconds at BPM 120 with long notes");
-                Debug.Log($"- NoteSpawner.singleNotePrefab: {noteSpawner.singleNotePrefab != null}");
-                Debug.Log($"- NoteSpawner.longNotePrefab: {noteSpawner.longNotePrefab != null}");
-                Debug.Log($"- NoteSpawner.noteContainer: {noteSpawner.noteContainer != null}");
+                Debug.Log("NoteSpawner (Module 2.5.2) initialized successfully!");
+                Debug.Log("- Queue<NoteView> spawning system active");
+                Debug.Log("- BPM-based timing calculations enabled");
+                Debug.Log("- Note Container ready for spawned objects");
+                Debug.Log("- Use StartTestSong context menu to test spawning");
+                Debug.Log($"- New NoteSpawner initialized: {noteSpawner != null}");
+                Debug.Log($"- Debug info: {noteSpawner.GetDebugInfo()}");
+                Debug.Log("- Container and Prefabs managed internally by new spawner");
                 
             }
             catch (System.Exception ex)
