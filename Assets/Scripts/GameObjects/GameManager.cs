@@ -22,7 +22,7 @@ namespace MusicGame.Core
         // 譜面データ管理（plan.md 2.1対応）
         private ChartData currentChart;
         private SongData currentSong;
-        
+
         // Plan 2.3: ノーツ表示システム
         private NoteSpawner noteSpawner;
         private bool noteSystemInitialized = false;
@@ -38,7 +38,7 @@ namespace MusicGame.Core
 
             // plan.md 2.1: 譜面データ読み込みテスト
             TestChartLoading();
-            
+
             // Plan 2.3: ノーツ表示システム初期化テスト
             InitializeNoteSystem();
 
@@ -51,16 +51,6 @@ namespace MusicGame.Core
             if (inputManager == null || uiManager == null) return;
 
             Debug.Log("=== Music Game Started (Plan 1.2: UI System) ===");
-            Debug.Log("Controls:");
-            Debug.Log("Scale Lanes: A, S, D, F (hold for sustained input)");
-            Debug.Log("Rhythm Lane: J, K, L (tap for instant input)");
-            Debug.Log("Press SPACE to show current input state");
-            Debug.Log("UI Features:");
-            Debug.Log("- Scale lanes occupy 75% of screen width");
-            Debug.Log("- Rhythm lane occupies 25% of screen width");
-            Debug.Log("- Lanes change color when pressed (Gray->Cyan)");
-            Debug.Log("- Red judgment line at bottom of screen");
-            
             // モジュール2.5.2: ノーツシステム開始メッセージ
             if (noteSystemInitialized)
             {
@@ -102,7 +92,6 @@ namespace MusicGame.Core
         /// </summary>
         private void TestChartLoading()
         {
-            //hoge
             Debug.Log("=== Chart Loading Test Started (plan.md 2.1) ===");
 
             // JSONファイルから譜面データ読み込み
@@ -151,16 +140,16 @@ namespace MusicGame.Core
             // 異なるパターンを分析
             var uniquePatterns = new System.Collections.Generic.HashSet<string>();
 
-            foreach (var note in currentChart.notes)
-            {
-                string pattern = note.GetPatternString();
-                int value = note.GetPatternValue();
+            // foreach (var note in currentChart.notes)
+            // {
+            //     string pattern = note.GetPatternString();
+            //     int value = note.GetPatternValue();
 
-                if (uniquePatterns.Add(pattern)) // 新しいパターンの場合のみログ
-                {
-                    Debug.Log($"Pattern Analysis: {pattern} -> Value: {value} (C3 + {value} semitones)");
-                }
-            }
+            //     if (uniquePatterns.Add(pattern)) // 新しいパターンの場合のみログ
+            //     {
+            //         Debug.Log($"Pattern Analysis: {pattern} -> Value: {value} (C3 + {value} semitones)");
+            //     }
+            // }
 
             Debug.Log($"Total unique patterns found: {uniquePatterns.Count}");
             Debug.Log("=== Pattern Analysis Completed ===");
@@ -192,7 +181,7 @@ namespace MusicGame.Core
         {
             return inputManager?.IsRhythmPressed() ?? false;
         }
-        
+
         /// <summary>
         /// モジュール2.5.2: NoteSpawnerの初期化
         /// 新しいQueue&lt;NoteView&gt;方式のスポナーシステム
@@ -200,30 +189,14 @@ namespace MusicGame.Core
         private void InitializeNoteSystem()
         {
             Debug.Log("=== モジュール2.5.2: NoteSpawner Initialization Started ===");
-            
+
             try
             {
                 // NoteSpawnerコンポーネントを動的に追加
                 noteSpawner = gameObject.AddComponent<NoteSpawner>();
-                
-                // モジュール2.5.2: 新しいNoteSpawnerはPrefabを内部管理
-                var notePrefab = Resources.Load<GameObject>("SingleNotePrefab"); // 互換性のためチェックのみ
-                var longNotePrefab = Resources.Load<GameObject>("LongNotePrefab"); // 互換性のためチェックのみ
-                
-                if (notePrefab == null)
-                {
-                    Debug.LogWarning("SingleNotePrefab not found in Resources - New NoteSpawner will use internal prefab management");
-                }
-                
-                if (longNotePrefab == null)
-                {
-                    Debug.LogWarning("LongNotePrefab not found in Resources - New NoteSpawner will use internal prefab management");
-                }
-                
-                // モジュール2.5.2: 新しいNoteSpawnerは内部でContainer管理
-                // GetOrCreateNoteContainer()は新しいSpawner内部で実行される
+
                 Debug.Log("New NoteSpawner will manage NoteContainer internally");
-                
+
                 noteSystemInitialized = true;
                 Debug.Log("NoteSpawner (Module 2.5.2) initialized successfully!");
                 Debug.Log("- Queue<NoteView> spawning system active");
@@ -233,7 +206,7 @@ namespace MusicGame.Core
                 Debug.Log($"- New NoteSpawner initialized: {noteSpawner != null}");
                 Debug.Log($"- Debug info: {noteSpawner.GetDebugInfo()}");
                 Debug.Log("- Container and Prefabs managed internally by new spawner");
-                
+
             }
             catch (System.Exception ex)
             {
@@ -241,8 +214,8 @@ namespace MusicGame.Core
                 noteSystemInitialized = false;
             }
         }
-        
-        
+
+
         /// <summary>
         /// NoteContainerを取得または作成（事前配置優先）
         /// </summary>
@@ -266,11 +239,11 @@ namespace MusicGame.Core
                     return existingContainer.transform;
                 }
             }
-            
+
             // 既存のNoteContainerがない場合は作成
             return CreateNoteContainer();
         }
-        
+
         /// <summary>
         /// GameObjectがCanvas下にあるかチェック
         /// </summary>
@@ -284,14 +257,14 @@ namespace MusicGame.Core
             }
             return false;
         }
-        
+
         /// <summary>
         /// NoteContainerをCanvas下に移動してRectTransformに変更
         /// </summary>
         private void MoveToCanvas(GameObject container, Canvas canvas)
         {
             if (canvas == null) return;
-            
+
             // RectTransformがない場合は追加
             var rectTransform = container.GetComponent<RectTransform>();
             if (rectTransform == null)
@@ -300,19 +273,19 @@ namespace MusicGame.Core
                 DestroyImmediate(container.GetComponent<Transform>());
                 rectTransform = container.AddComponent<RectTransform>();
             }
-            
+
             // Canvasの子オブジェクトとして設定
             container.transform.SetParent(canvas.transform, false);
-            
+
             // フルスクリーンサイズに設定
             rectTransform.anchorMin = Vector2.zero;
             rectTransform.anchorMax = Vector2.one;
             rectTransform.sizeDelta = Vector2.zero;
             rectTransform.anchoredPosition = Vector2.zero;
-            
+
             Debug.Log($"NoteContainer moved to Canvas: {canvas.name}");
         }
-        
+
         /// <summary>
         /// ノーツ表示用のコンテナ作成
         /// </summary>
@@ -325,23 +298,23 @@ namespace MusicGame.Core
                 Debug.LogError("Canvas not found! Notes need UI Canvas to display properly.");
                 return null;
             }
-            
+
             // ノーツコンテナ作成
             var container = new GameObject("NoteContainer");
             var rectTransform = container.AddComponent<RectTransform>();
-            
+
             // Canvasの子オブジェクトとして設定
             container.transform.SetParent(canvas.transform, false);
-            
+
             // フルスクリーンサイズに設定
             rectTransform.anchorMin = Vector2.zero;
             rectTransform.anchorMax = Vector2.one;
             rectTransform.sizeDelta = Vector2.zero;
             rectTransform.anchoredPosition = Vector2.zero;
-            
+
             Debug.Log($"Note Container created under Canvas: {canvas.name}");
             return container.transform;
         }
-        
+
     }
 }

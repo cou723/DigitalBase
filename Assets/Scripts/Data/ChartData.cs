@@ -16,18 +16,18 @@ namespace MusicGame.Data
         public string songId;
         public float initialBpm;
         public float offset; // 音声開始からの譜面開始オフセット
-        
+
         [Header("Chart Content")]
         public List<BpmChange> bpmChanges = new List<BpmChange>();
         public List<NoteData> notes = new List<NoteData>();
-        
+
         public ChartData()
         {
             songId = string.Empty;
             initialBpm = 120f;
             offset = 0f;
         }
-        
+
         public ChartData(string id, float bpm, float audioOffset)
         {
             songId = id;
@@ -36,7 +36,7 @@ namespace MusicGame.Data
             bpmChanges = new List<BpmChange>();
             notes = new List<NoteData>();
         }
-        
+
         /// <summary>
         /// 譜面データの基本情報をログ出力
         /// </summary>
@@ -48,21 +48,9 @@ namespace MusicGame.Data
             Debug.Log($"Audio Offset: {offset}s");
             Debug.Log($"BPM Changes: {bpmChanges.Count}");
             Debug.Log($"Total Notes: {notes.Count}");
-            
-            // ノーツ詳細ログ
-            for (int i = 0; i < notes.Count && i < 10; i++) // 最初の10個のみログ出力
-            {
-                var note = notes[i];
-                Debug.Log($"Note {i + 1}: Time={note.measurePosition}, Pattern={note.GetPatternString()}, Type={note.noteType}");
-            }
-            
-            if (notes.Count > 10)
-            {
-                Debug.Log($"... and {notes.Count - 10} more notes");
-            }
         }
     }
-    
+
     /// <summary>
     /// BPM変化情報
     /// </summary>
@@ -71,14 +59,14 @@ namespace MusicGame.Data
     {
         public float measurePosition; // 小節.拍での位置
         public float newBpm;
-        
+
         public BpmChange(float position, float bpm)
         {
             measurePosition = position;
             newBpm = bpm;
         }
     }
-    
+
     /// <summary>
     /// 個別ノーツの情報
     /// CLAUDE.mdの仕様：音階とリズムの両方を統一管理
@@ -90,7 +78,7 @@ namespace MusicGame.Data
         public int rhythmLane; // 将来の拡張用（現在は0固定）
         public int[] chordPattern = new int[4]; // 音階パターン（0000〜1111の4桁2進数）
         public NoteType noteType; // ノーツの種類
-        
+
         public NoteData()
         {
             measurePosition = 0f;
@@ -98,7 +86,7 @@ namespace MusicGame.Data
             chordPattern = new int[4] { 0, 0, 0, 0 };
             noteType = NoteType.Scale;
         }
-        
+
         public NoteData(float position, int[] pattern, NoteType type)
         {
             measurePosition = position;
@@ -107,7 +95,7 @@ namespace MusicGame.Data
             Array.Copy(pattern, chordPattern, 4);
             noteType = type;
         }
-        
+
         /// <summary>
         /// 音階パターンを2進数文字列として取得
         /// </summary>
@@ -115,7 +103,7 @@ namespace MusicGame.Data
         {
             return $"{chordPattern[0]}{chordPattern[1]}{chordPattern[2]}{chordPattern[3]}";
         }
-        
+
         /// <summary>
         /// 音階パターンを数値（0-15）として取得
         /// </summary>
@@ -123,20 +111,20 @@ namespace MusicGame.Data
         {
             return chordPattern[0] * 8 + chordPattern[1] * 4 + chordPattern[2] * 2 + chordPattern[3];
         }
-        
+
         /// <summary>
         /// パターンを2進数文字列から設定
         /// </summary>
         public void SetPatternFromString(string pattern)
         {
             if (pattern.Length != 4) return;
-            
+
             for (int i = 0; i < 4; i++)
             {
                 chordPattern[i] = pattern[i] == '1' ? 1 : 0;
             }
         }
-        
+
         /// <summary>
         /// ノーツ情報のログ出力
         /// plan.md 2.1の要件「Time: X秒, Pattern: 0101, Type: Scale/Rhythm」形式
@@ -146,7 +134,7 @@ namespace MusicGame.Data
             float timeInSeconds = ConvertMeasureToTime(measurePosition, bpm);
             Debug.Log($"Time: {timeInSeconds:F2}s, Pattern: {GetPatternString()}, Type: {noteType}");
         }
-        
+
         /// <summary>
         /// 小節.拍を秒に変換
         /// </summary>
@@ -157,7 +145,7 @@ namespace MusicGame.Data
             return (measurePos * 4f) * (60f / bpm);
         }
     }
-    
+
     /// <summary>
     /// ノーツの種類
     /// </summary>

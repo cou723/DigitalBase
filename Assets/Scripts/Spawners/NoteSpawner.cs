@@ -21,33 +21,33 @@ namespace MusicGame.Notes
         [SerializeField] private float judgmentLineY = -300f;
         [SerializeField] private float spawnY = 600f;
         [SerializeField] private bool enableDetailedLogging = false;
-        
+
         [Header("Game Object References")]
         [SerializeField] private GameObject singleNotePrefab;
         [SerializeField] private GameObject longNotePrefab;
-        
+
         [Header("Test Data")]
         [SerializeField] private bool useTestData = true;
         [SerializeField] private float testBpm = 120f;
         [SerializeField] private float testDuration = 10f;
-        
+
         // Queue管理（fix_arch.md仕様）
         private Queue<NoteView> noteQueue;
         private List<GameObject> activeNotes;
-        
+
         // タイミング管理
         private float songStartTime;
         private bool isPlaying;
-        
+
         // プール管理（既存システムとの互換性）
         private SingleNotePool singleNotePool;
         private LongNotePool longNotePool;
-        
+
         private void Awake()
         {
             InitializeComponents();
         }
-        
+
         /// <summary>
         /// コンポーネント初期化
         /// </summary>
@@ -55,21 +55,21 @@ namespace MusicGame.Notes
         {
             noteQueue = new Queue<NoteView>();
             activeNotes = new List<GameObject>();
-            
+
             // 既存プールシステムとの互換性確保（MonoBehaviourでない場合はnullのまま）
             var singlePoolObj = GameObject.FindFirstObjectByType<MonoBehaviour>();
             var longPoolObj = GameObject.FindFirstObjectByType<MonoBehaviour>();
-            
+
             // 代替案: nullのまま進行（プールなしでInstantiate使用）
             singleNotePool = null;
             longNotePool = null;
-            
+
             if (noteContainer == null)
                 noteContainer = GameObject.Find("NoteContainer")?.transform;
-                
+
             ValidateSetup();
         }
-        
+
         /// <summary>
         /// セットアップ検証
         /// </summary>
@@ -77,14 +77,14 @@ namespace MusicGame.Notes
         {
             if (noteContainer == null)
                 Debug.LogError("[NoteSpawner] NoteContainer not found!");
-                
+
             if (singleNotePrefab == null)
                 Debug.LogError("[NoteSpawner] SingleNotePrefab not assigned!");
-                
+
             if (enableDetailedLogging)
                 Debug.Log($"[NoteSpawner] Setup complete - Container: {noteContainer?.name}");
         }
-        
+
         /// <summary>
         /// fix_arch.md仕様: 楽曲開始時にすべてのNoteViewを受け取る
         /// </summary>
@@ -95,7 +95,7 @@ namespace MusicGame.Notes
                 .Bind(() => ConvertToNoteViews(staff, bpm))
                 .Tap(() => InitializePlayback(bpm));
         }
-        
+
         /// <summary>
         /// テストデータでの動作確認用
         /// </summary>
@@ -107,13 +107,12 @@ namespace MusicGame.Notes
                 Debug.LogWarning("[NoteSpawner] Test data disabled");
                 return;
             }
-            
+
             CreateTestStaff()
                 .Bind(staff => StartSong(staff, testBpm))
-                .Tap(() => Debug.Log("[NoteSpawner] Test song started"))
                 .TapError(error => Debug.LogError($"[NoteSpawner] Test failed: {error}"));
         }
-        
+
         /// <summary>
         /// テスト用Staff作成
         /// </summary>
@@ -122,7 +121,7 @@ namespace MusicGame.Notes
             var testNotes = new List<Note>();
             float duration = testDuration;
             float beatInterval = 1f; // 1拍間隔
-            
+
             for (float beat = 0; beat < duration; beat += beatInterval)
             {
                 // 音階ノーツ（レーン0-3）
@@ -130,7 +129,7 @@ namespace MusicGame.Notes
                 var scaleNote = Note.Create(scalePattern, NoteType.Scale, beat);
                 if (scaleNote.IsSuccess)
                     testNotes.Add(scaleNote.Value);
-                
+
                 // リズムノーツ（レーン4）- 2拍に1回
                 if (beat % 2f == 0)
                 {
@@ -139,47 +138,44 @@ namespace MusicGame.Notes
                         testNotes.Add(rhythmNote.Value);
                 }
             }
-            
+
             return Staff.Create(testNotes)
                 .Tap(staff => Debug.Log($"[NoteSpawner] Created test staff: {staff}"));
         }
-        
+
         /// <summary>
         /// Staff→NoteView変換とQueue初期化
         /// </summary>
         private Result ConvertToNoteViews(Staff staff, float bpm)
         {
             noteQueue.Clear();
-            
+
             var conversionResults = staff.Notes
                 .Select(note => NoteView.CreateFromNote(note, bpm, judgmentLineY, spawnY))
                 .ToList();
-                
+
             var failedConversions = conversionResults.Where(r => r.IsFailure).ToList();
             if (failedConversions.Any())
             {
                 var errors = string.Join("; ", failedConversions.Select(f => f.Error));
                 return Result.Failure($"NoteView conversion failed: {errors}");
             }
-            
+
             // 成功したNoteViewを時間順でQueueに追加
             var noteViews = conversionResults
                 .Where(r => r.IsSuccess)
                 .Select(r => r.Value)
                 .OrderBy(nv => nv.TimingMs)
                 .ToList();
-                
+
             foreach (var noteView in noteViews)
             {
                 noteQueue.Enqueue(noteView);
             }
-            
-            if (enableDetailedLogging)
-                Debug.Log($"[NoteSpawner] Queued {noteQueue.Count} NoteViews");
-                
+
             return Result.Success();
         }
-        
+
         /// <summary>
         /// 再生開始初期化
         /// </summary>
@@ -187,10 +183,10 @@ namespace MusicGame.Notes
         {
             songStartTime = Time.time;
             isPlaying = true;
-            
+
             Debug.Log($"[NoteSpawner] Playback started - BPM: {bpm}, Queued notes: {noteQueue.Count}");
         }
-        
+
         /// <summary>
         /// fix_arch.md仕様: フレームベースのタイミング生成判定
         /// </summary>
@@ -198,14 +194,14 @@ namespace MusicGame.Notes
         {
             if (!isPlaying || noteQueue.Count == 0)
                 return;
-                
+
             float currentTimeMs = (Time.time - songStartTime) * 1000f;
             float deltaTimeMs = Time.deltaTime * 1000f;
-            
+
             // fix_arch.md仕様: 現在のms～現在のms+1フレーム経過msの範囲で生成判定
             SpawnNotesInTimeRange(currentTimeMs, currentTimeMs + deltaTimeMs);
         }
-        
+
         /// <summary>
         /// 指定時間範囲内のノーツを生成
         /// </summary>
@@ -214,33 +210,33 @@ namespace MusicGame.Notes
             while (noteQueue.Count > 0)
             {
                 var nextNote = noteQueue.Peek();
-                
+
                 if (nextNote.TimingMs > endMs)
                     break; // まだ生成時間ではない
-                    
+
                 if (nextNote.TimingMs >= startMs)
                 {
                     // 生成範囲内のノーツ
                     SpawnNoteView(nextNote);
                 }
-                
+
                 noteQueue.Dequeue(); // 処理済みのためキューから削除
             }
-            
+
             // 全ノーツ処理完了チェック
             if (noteQueue.Count == 0 && activeNotes.Count == 0)
             {
                 CompleteSong();
             }
         }
-        
+
         /// <summary>
         /// NoteView→GameObjectの生成処理
         /// </summary>
         private void SpawnNoteView(NoteView noteView)
         {
             GameObject noteObj = null;
-            
+
             // ノーツタイプに応じた生成
             switch (noteView.OriginalNote.Type)
             {
@@ -252,18 +248,18 @@ namespace MusicGame.Notes
                     Debug.LogWarning($"[NoteSpawner] Unknown note type: {noteView.OriginalNote.Type}");
                     return;
             }
-            
+
             if (noteObj != null)
             {
                 activeNotes.Add(noteObj);
-                
+
                 if (enableDetailedLogging)
                 {
                     Debug.Log($"[NoteSpawner] Spawned: {noteView} at {Time.time:F2}s");
                 }
             }
         }
-        
+
         /// <summary>
         /// シングルノーツの生成
         /// </summary>
@@ -274,9 +270,9 @@ namespace MusicGame.Notes
                 Debug.LogError("[NoteSpawner] SingleNotePrefab not assigned!");
                 return null;
             }
-            
+
             var noteObj = Instantiate(singleNotePrefab, noteContainer);
-            
+
             // 位置設定
             var rectTransform = noteObj.GetComponent<RectTransform>();
             if (rectTransform != null)
@@ -284,7 +280,7 @@ namespace MusicGame.Notes
                 rectTransform.anchoredPosition = new Vector2(noteView.Position.x, spawnY);
                 rectTransform.sizeDelta = noteView.Size;
             }
-            
+
             // NoteObjectコンポーネント設定（既存システム互換）
             var noteComponent = noteObj.GetComponent<NoteObject>();
             if (noteComponent != null)
@@ -292,10 +288,10 @@ namespace MusicGame.Notes
                 // fix_arch.md仕様: NoteObjectは移動・画面外処理のみ
                 ConfigureNoteMovement(noteComponent, noteView);
             }
-            
+
             return noteObj;
         }
-        
+
         /// <summary>
         /// NoteObjectの移動設定
         /// </summary>
@@ -304,14 +300,14 @@ namespace MusicGame.Notes
             // 既存のNoteObjectインターフェースに合わせた設定
             // 将来的なエフェクト対応も考慮した設計
             var speed = Mathf.Abs(spawnY - judgmentLineY) / (noteView.TimingMs / 1000f);
-            
+
             // TODO: NoteObjectのAPIに応じて移動速度等を設定
             if (enableDetailedLogging)
             {
                 Debug.Log($"[NoteSpawner] Configured movement - Speed: {speed:F1} px/s");
             }
         }
-        
+
         /// <summary>
         /// 楽曲完了処理
         /// </summary>
@@ -320,20 +316,20 @@ namespace MusicGame.Notes
             isPlaying = false;
             Debug.Log("[NoteSpawner] Song completed - All notes processed");
         }
-        
+
         /// <summary>
         /// ノーツ削除通知（NoteObjectから呼ばれる）
         /// </summary>
         public void OnNoteDestroyed(GameObject noteObj)
         {
             activeNotes.Remove(noteObj);
-            
+
             if (enableDetailedLogging)
             {
                 Debug.Log($"[NoteSpawner] Note destroyed - Active: {activeNotes.Count}");
             }
         }
-        
+
         /// <summary>
         /// 手動停止
         /// </summary>
@@ -342,7 +338,7 @@ namespace MusicGame.Notes
         {
             isPlaying = false;
             noteQueue.Clear();
-            
+
             // アクティブノーツの削除
             foreach (var note in activeNotes.ToList())
             {
@@ -350,25 +346,25 @@ namespace MusicGame.Notes
                     Destroy(note);
             }
             activeNotes.Clear();
-            
+
             Debug.Log("[NoteSpawner] Song stopped");
         }
-        
+
         // バリデーション用ヘルパーメソッド
         private static Result ValidateStaff(Staff staff)
         {
-            return staff != null 
-                ? Result.Success() 
+            return staff != null
+                ? Result.Success()
                 : Result.Failure("Staff cannot be null");
         }
-        
+
         private static Result ValidateBpm(float bpm)
         {
-            return bpm > 0 && bpm <= 300 
-                ? Result.Success() 
+            return bpm > 0 && bpm <= 300
+                ? Result.Success()
                 : Result.Failure($"BPM must be between 0.1-300, but got: {bpm}");
         }
-        
+
         /// <summary>
         /// デバッグ情報取得
         /// </summary>

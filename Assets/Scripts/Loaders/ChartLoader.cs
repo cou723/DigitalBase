@@ -21,33 +21,33 @@ namespace MusicGame.Chart
         public static List<SongData> LoadChartsFromJson(string fileName)
         {
             Debug.Log($"=== Loading Chart Data from {fileName} ===");
-            
+
             string filePath = Path.Combine(Application.streamingAssetsPath, fileName);
-            
+
             // ファイル存在確認
             if (!File.Exists(filePath))
             {
                 Debug.LogError($"Chart file not found: {filePath}");
                 return new List<SongData>();
             }
-            
+
             try
             {
                 // JSONファイル読み込み
                 string jsonText = File.ReadAllText(filePath);
                 Debug.Log($"JSON file loaded successfully. Size: {jsonText.Length} characters");
-                
+
                 // JSON解析
                 var wrapper = JsonUtility.FromJson<ChartJsonWrapper>(jsonText);
-                
+
                 if (wrapper == null || wrapper.songs == null)
                 {
                     Debug.LogError("Failed to parse JSON or no songs found");
                     return new List<SongData>();
                 }
-                
+
                 Debug.Log($"Parsed {wrapper.songs.Count} songs from JSON");
-                
+
                 // データ変換とバリデーション
                 var songList = new List<SongData>();
                 foreach (var songJson in wrapper.songs)
@@ -59,7 +59,7 @@ namespace MusicGame.Chart
                         Debug.Log($"Successfully loaded song: {songData.id}");
                     }
                 }
-                
+
                 Debug.Log($"=== Chart loading completed. {songList.Count} songs loaded ===");
                 return songList;
             }
@@ -70,32 +70,32 @@ namespace MusicGame.Chart
                 return new List<SongData>();
             }
         }
-        
+
         /// <summary>
         /// 特定の楽曲と難易度を指定して譜面データを取得
         /// </summary>
         public static ChartData? LoadSpecificChart(string fileName, string songId, string difficulty)
         {
             var songs = LoadChartsFromJson(fileName);
-            
+
             var targetSong = songs.Find(song => song.id == songId);
             if (targetSong == null)
             {
                 Debug.LogError($"Song not found: {songId}");
                 return null;
             }
-            
+
             var targetChart = targetSong.GetChart(difficulty);
             if (targetChart == null)
             {
                 Debug.LogError($"Difficulty not found: {difficulty} for song {songId}");
                 return null;
             }
-            
+
             Debug.Log($"Loaded specific chart: {songId} - {difficulty}");
             return targetChart.chartData;
         }
-        
+
         /// <summary>
         /// JSON構造からSongDataオブジェクトに変換
         /// </summary>
@@ -113,10 +113,10 @@ namespace MusicGame.Chart
                     audioFileName = jsonData.metadata.audioFileName,
                     previewStart = jsonData.metadata.previewStart
                 };
-                
+
                 // SongData作成
                 var songData = new SongData(jsonData.id, metadata);
-                
+
                 // 各難易度の譜面データを変換
                 foreach (var chartJson in jsonData.charts)
                 {
@@ -128,7 +128,7 @@ namespace MusicGame.Chart
                     );
                     songData.charts.Add(diffChart);
                 }
-                
+
                 return songData;
             }
             catch (Exception e)
@@ -137,14 +137,14 @@ namespace MusicGame.Chart
                 return null;
             }
         }
-        
+
         /// <summary>
         /// JSON構造からChartDataオブジェクトに変換
         /// </summary>
         private static ChartData ConvertJsonToChartData(ChartJsonData jsonData)
         {
             var chartData = new ChartData(jsonData.songId, jsonData.initialBpm, jsonData.offset);
-            
+
             // BPM変化データ変換
             if (jsonData.bpmChanges != null)
             {
@@ -153,7 +153,7 @@ namespace MusicGame.Chart
                     chartData.bpmChanges.Add(new BpmChange(bpmChangeJson.measurePosition, bpmChangeJson.newBpm));
                 }
             }
-            
+
             // ノーツデータ変換
             if (jsonData.notes != null)
             {
@@ -170,10 +170,10 @@ namespace MusicGame.Chart
                     chartData.notes.Add(noteData);
                 }
             }
-            
+
             return chartData;
         }
-        
+
         /// <summary>
         /// 読み込んだ譜面データの詳細ログ出力
         /// plan.md 2.1の要件「Time: X秒, Pattern: 0101, Type: Scale/Rhythm」形式
@@ -182,7 +182,7 @@ namespace MusicGame.Chart
         {
             Debug.Log("=== Detailed Chart Analysis ===");
             chartData.LogChartInfo();
-            
+
             Debug.Log("=== Note Details (plan.md 2.1 format) ===");
             foreach (var note in chartData.notes)
             {
@@ -190,14 +190,14 @@ namespace MusicGame.Chart
             }
         }
     }
-    
+
     // JSON構造体定義（JsonUtilityで解析するため）
     [Serializable]
     public class ChartJsonWrapper
     {
         public List<SongJsonData> songs = null!;
     }
-    
+
     [Serializable]
     public class SongJsonData
     {
@@ -205,7 +205,7 @@ namespace MusicGame.Chart
         public SongMetadataJson metadata = null!;
         public List<DifficultyChartJson> charts = null!;
     }
-    
+
     [Serializable]
     public class SongMetadataJson
     {
@@ -215,7 +215,7 @@ namespace MusicGame.Chart
         public string audioFileName = null!;
         public string previewStart = null!;
     }
-    
+
     [Serializable]
     public class DifficultyChartJson
     {
@@ -223,7 +223,7 @@ namespace MusicGame.Chart
         public int difficultyLevel;
         public ChartJsonData chartData = null!;
     }
-    
+
     [Serializable]
     public class ChartJsonData
     {
@@ -233,14 +233,14 @@ namespace MusicGame.Chart
         public List<BpmChangeJson> bpmChanges = null!;
         public List<NoteJsonData> notes = null!;
     }
-    
+
     [Serializable]
     public class BpmChangeJson
     {
         public float measurePosition;
         public float newBpm;
     }
-    
+
     [Serializable]
     public class NoteJsonData
     {
