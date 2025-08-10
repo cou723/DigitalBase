@@ -1,127 +1,263 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using CSharpFunctionalExtensions;
 using MusicGame.Core;
+using MusicGame.Display;
+using UnityEngine;
+using UnityEngine.PlayerLoop;
+using UnityEngine.UI;
 
 namespace MusicGame.Data
 {
     /// <summary>
-    /// Plan 3.0: 譜面データ（メタデータなし）
-    /// fix_arch.md仕様: Noteの配列を管理、レーン展開済み
-    /// AudioManager式Result型エラーハンドリング採用
+    /// 譜面データ全体を管理するクラス
+    /// CLAUDE.mdのデータ構造設計に基づく実装
     /// </summary>
+    [Serializable]
     public class Staff
     {
-        public IReadOnlyList<MusicNote> Notes { get; private set; }
+        public readonly string songId;
+        public readonly float initialBpm;
+        public readonly float NoteMovePerSec;
+        public readonly float offset; // 音声開始からの譜面開始オフセット
 
-        private Staff(IEnumerable<Note> notes)
+        public List<BpmChange> bpmChanges = new();
+        public List<MusicNote> notes = new();
+
+        public Staff()
         {
-            Notes = notes.OrderBy(note => note.Beat).ToList();
+            songId = string.Empty;
+            initialBpm = 120f;
+            offset = 0f;
+        }
+
+        public Staff(string id, float bpm, float audioOffset)
+        {
+            songId = id;
+            initialBpm = bpm;
+            offset = audioOffset;
+            NoteMovePerSec = bpm; // 暫定的にbpm由来の値をそのまま入れる
         }
 
         /// <summary>
-        /// AudioManager式Result型でのStaff作成
+        /// 譜面データの基本情報をログ出力
         /// </summary>
-        public static Result<Staff> Create(IEnumerable<Note> notes)
+        public void LogInfo()
         {
-            return ValidateNotes(notes)
-                .Map(validNotes => new Staff(validNotes));
+            Debug.Log("=== Chart Data Info ===");
+            Debug.Log($"Song ID: {songId}");
+            Debug.Log($"Initial BPM: {initialBpm}");
+            Debug.Log($"Audio Offset: {offset}s");
+            Debug.Log($"BPM Changes: {bpmChanges.Count}");
+            Debug.Log($"Total Notes: {notes.Count}");
         }
 
-        /// <summary>
-        /// ノーツ配列の検証
-        /// </summary>
-        private static Result<IEnumerable<Note>> ValidateNotes(IEnumerable<Note> notes)
+        public IEnumerable<GameNote> ToGameNotes()
         {
-            var noteList = notes.ToList();
 
-            if (!noteList.Any())
-                return Result.Failure<IEnumerable<Note>>("Staff cannot be empty. At least one note is required.");
-
-            // 重複チェック（同じ拍・同じレーン）
-            var duplicates = noteList
-                .GroupBy(note => new { note.Beat, note.Lane })
-                .Where(group => group.Count() > 1)
-                .ToList();
-
-            if (duplicates.Any())
+            var result = notes.SelectWithIndex((note, n_index) =>
             {
-                var duplicateInfo = string.Join(", ",
-                    duplicates.Select(g => $"Beat:{g.Key.Beat:F2}+Lane:{g.Key.Lane}"));
-                return Result.Failure<IEnumerable<Note>>($"Duplicate notes found at: {duplicateInfo}");
-            }
+                var activeLanes = note.chordPattern
+                    .SelectWithIndex((hasNote, index) => (hasNote, index))
+                    .Where((lane) => lane.hasNote == 1)
+                    .ToList();
 
-            return Result.Success<IEnumerable<Note>>(noteList.AsEnumerable());
+                return activeLanes.Select((lane) =>
+                {
+                    bool isLong = notes.SafeGet(n_index + 1)?.chordPattern[lane.index] == 1 && n_index != notes.Count() - 1;
+                    NoteType noteType = isLong ? new global::MusicGame.Data.Long(notes[n_index + 1].beat - note.beat) : new global::MusicGame.Data.Single();
+
+                    return new GameNote(
+                        note,
+                        lane.index,
+                        NoteLaneType.Scale,
+                        noteType,
+                        note.beat
+                    );
+                }).Append(new GameNote(
+                        note,
+                        0,
+                        NoteLaneType.Rhythm,
+                        new Single(),
+                        note.beat
+                    ))
+                ;
+            }).SelectMany(s => s).ToList();
+
+            return result;
         }
 
-        /// <summary>
-        /// 指定範囲の拍のノーツを取得
-        /// </summary>
-        public IEnumerable<Note> GetNotesInRange(float fromBeat, float toBeat)
+        public Result<NoteView> GameNoteToNoteView(GameNote gameNote, float screenWidth)
         {
-            return Notes.Where(note => note.Beat >= fromBeat && note.Beat <= toBeat);
+            return gameNote.CalculateTimingMs(initialBpm)
+                .Bind(ms => CalculatePosition(gameNote.LaneType, gameNote.Lane, 200, screenWidth)
+                    .Bind(pos => CalculateSize(gameNote.Type, initialBpm)
+                        .Bind(size =>
+                            Result.Success(new NoteView(gameNote, ms, pos, size, NoteMovePerSec))
+                        )
+                    )
+                );
         }
 
-        /// <summary>
-        /// 指定タイプのノーツを取得
-        /// </summary>
-        public IEnumerable<Note> GetNotesByType(NoteType type)
+        private static Result<Vector2> CalculatePosition(NoteLaneType type, int laneIndex, float judgmentLineY, float screenWidth)
         {
-            return Notes.Where(note => note.Type == type);
-        }
-
-        /// <summary>
-        /// 指定レーンのノーツを取得
-        /// </summary>
-        public IEnumerable<Note> GetNotesByLane(int lane)
-        {
-            return Notes.Where(note => note.Lane == lane);
-        }
-
-        /// <summary>
-        /// 統計情報の取得
-        /// </summary>
-        public StaffStats GetStats()
-        {
-            var scaleNotes = GetNotesByType(NoteType.Scale).ToList();
-            var rhythmNotes = GetNotesByType(NoteType.Rhythm).ToList();
-
-            return new StaffStats
+            // Y座標は判定ラインに配置（後でスポナーが開始位置に移動）
+            return Result.Success(new Vector2(type switch
             {
-                TotalNotes = Notes.Count,
-                ScaleNotes = scaleNotes.Count,
-                RhythmNotes = rhythmNotes.Count,
-                Duration = Notes.Any() ? Notes.Max(n => n.Beat) : 0f,
-                LaneDistribution = Notes.GroupBy(n => n.Lane).ToDictionary(g => g.Key, g => g.Count())
-            };
+                NoteLaneType.Scale => CalculateScaleLaneX(laneIndex, screenWidth),
+                NoteLaneType.Rhythm => CalculateRhythmLaneX(screenWidth),
+                _ => throw new System.ArgumentException($"Unknown note type: {type}")
+            }, judgmentLineY));
+        }
+
+        private static float CalculateScaleLaneX(int lane, float screenWidth)
+        {
+            float scaleAreaWidth = screenWidth * 0.75f;
+            float laneWidth = scaleAreaWidth / 4f;
+            return (lane * laneWidth) + (laneWidth * 0.5f) - (screenWidth * 0.5f);
+        }
+
+        private static float CalculateRhythmLaneX(float screenWidth)
+        {
+            float rhythmAreaStart = screenWidth * 0.75f;
+            float rhythmAreaWidth = screenWidth * 0.25f;
+            return rhythmAreaStart + (rhythmAreaWidth * 0.5f) - (screenWidth * 0.5f);
         }
 
         /// <summary>
-        /// AudioManager式詳細ログ出力
+        /// ノーツサイズを計算
+        /// 基本サイズ + 将来の長押し対応準備
+        /// 仮実装
         /// </summary>
-        public override string ToString()
+        private Result<Vector2> CalculateSize(NoteType type, float bpm)
         {
-            var stats = GetStats();
-            return $"Staff[Notes:{stats.TotalNotes}(Scale:{stats.ScaleNotes}, Rhythm:{stats.RhythmNotes}), Duration:{stats.Duration:F2}beats]";
+            return Result.Success(type switch
+            {
+                Single => new Vector2(80f, 5f),
+                Long Note => new Vector2(80f, ConvertMeasureToTime(Note.DurationBeat) * NoteMovePerSec),
+                _ => throw new NotImplementedException()
+            });
+        }
+
+        public float ConvertMeasureToTime(float beat)
+        {
+            // 1小節 = 4拍, 1分 = bpm拍
+            // 時間(秒) = (小節数 * 4拍/小節) * (60秒/分) / (bpm拍/分)
+            return beat * 4f * (60f / initialBpm);
         }
     }
 
     /// <summary>
-    /// 譜面統計情報
+    /// BPM変化情報
     /// </summary>
-    public class StaffStats
+    [Serializable]
+    public class BpmChange
     {
-        public int TotalNotes { get; set; }
-        public int ScaleNotes { get; set; }
-        public int RhythmNotes { get; set; }
-        public float Duration { get; set; }
-        public Dictionary<int, int> LaneDistribution { get; set; } = new();
+        public float measurePosition; // 小節.拍での位置
+        public float newBpm;
 
-        public override string ToString()
+        public BpmChange(float position, float bpm)
         {
-            var laneInfo = string.Join(", ", LaneDistribution.Select(kvp => $"Lane{kvp.Key}:{kvp.Value}"));
-            return $"StaffStats[Total:{TotalNotes}, Duration:{Duration:F2}beats, Distribution({laneInfo})]";
+            measurePosition = position;
+            newBpm = bpm;
         }
+    }
+
+
+
+    /// <summary>
+    /// 個別ノーツの情報
+    /// CLAUDE.mdの仕様：音階とリズムの両方を統一管理
+    /// </summary>
+    [Serializable]
+    public class MusicNote
+    {
+        public float beat; // 小節.拍で位置を表現（例：1.5 = 1小節目の3拍目）
+        public int rhythmLane; // 将来の拡張用（現在は0固定）
+        public int[] chordPattern = new int[4]; // 音階パターン（0000〜1111の4桁2進数）
+
+        public MusicNote()
+        {
+            beat = 0f;
+            rhythmLane = 0;
+            chordPattern = new int[4] { 0, 0, 0, 0 };
+        }
+
+        public MusicNote(float position, int[] pattern)
+        {
+            beat = position;
+            rhythmLane = 0;
+            chordPattern = new int[4];
+            Array.Copy(pattern, chordPattern, 4);
+        }
+
+        public MusicNote(float position, int[] pattern, NoteLaneType type)
+        {
+            beat = position;
+            rhythmLane = 0;
+            chordPattern = new int[4];
+            Array.Copy(pattern, chordPattern, 4);
+        }
+
+        /// <summary>
+        /// 音階パターンを2進数文字列として取得
+        /// </summary>
+        public string GetPatternString()
+        {
+            return $"{chordPattern[0]}{chordPattern[1]}{chordPattern[2]}{chordPattern[3]}";
+        }
+
+        /// <summary>
+        /// 音階パターンを数値（0-15）として取得
+        /// </summary>
+        public int GetPatternValue()
+        {
+            return chordPattern[0] * 8 + chordPattern[1] * 4 + chordPattern[2] * 2 + chordPattern[3];
+        }
+
+        /// <summary>
+        /// パターンを2進数文字列から設定
+        /// </summary>
+        public void SetPatternFromString(string pattern)
+        {
+            if (pattern.Length != 4) return;
+
+            for (int i = 0; i < 4; i++)
+            {
+                chordPattern[i] = pattern[i] == '1' ? 1 : 0;
+            }
+        }
+
+        /// <summary>
+        /// ノーツ情報のログ出力
+        /// plan.md 2.1の要件「Time: X秒, Pattern: 0101, Type: Scale/Rhythm」形式
+        /// </summary>
+        public void LogNoteInfo(float bpm)
+        {
+            float timeInSeconds = ConvertMeasureToTime(beat, bpm);
+            Debug.Log($"Time: {timeInSeconds:F2}s, Pattern: {GetPatternString()}");
+        }
+
+        /// <summary>
+        /// 小節.拍を秒に変換
+        /// </summary>
+        public static float ConvertMeasureToTime(float measurePos, float bpm)
+        {
+            // 1小節 = 4拍, 1分 = bpm拍
+            // 時間(秒) = (小節数 * 4拍/小節) * (60秒/分) / (bpm拍/分)
+            return measurePos * 4f * (60f / bpm);
+        }
+    }
+
+    /// <summary>
+    /// ノーツの種類
+    /// </summary>
+    [Serializable]
+    public enum NoteLaneType
+    {
+        Scale,  // 音階ノーツ（タイミング判定なし）
+        Rhythm  // リズムノーツ（厳密なタイミング判定あり）
     }
 }

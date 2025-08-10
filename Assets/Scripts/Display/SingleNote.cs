@@ -2,6 +2,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using MusicGame.Data;
+using MusicGame.Display;
 
 namespace MusicGame.Notes
 {
@@ -16,12 +17,10 @@ namespace MusicGame.Notes
         /// <summary>
         /// 単押しノーツのアクティベート処理
         /// </summary>
-        public void ActivateNote(NoteData data, float startY, float judgmentY, int laneIndex, float travelTimeSeconds = 1.0f)
-        {
-            // 基底クラスの共通処理を実行
-            ActivateNoteBase(data, startY, judgmentY, laneIndex, travelTimeSeconds);
+        public void ActivateNote(NoteView noteView, float startY, float judgmentY, int laneIndex, float travelTimeSeconds = 1.0f)
 
-            Debug.Log($"SingleNote activated: Type={data.noteType}, Pattern={data.GetPatternString()}, TravelTime={travelTimeSeconds}s");
+        {
+            ActivateNoteBase(noteView, startY, judgmentY, laneIndex, travelTimeSeconds);
         }
 
         /// <summary>
@@ -31,15 +30,14 @@ namespace MusicGame.Notes
         {
             // ノーツタイプに応じてサイズを設定（リズムノーツは縦幅小さく）
             rectTransform.sizeDelta = noteSize;
-            
+
             // 確実にImageがRectTransformサイズに従うように設定
             if (noteImage != null)
             {
                 noteImage.type = Image.Type.Simple;
-                noteImage.preserveAspect = false; // アスペクト比を無視してサイズに合わせる
             }
 
-            Debug.Log($"SingleNote size set: Type={noteData.noteType}, Size={noteSize}");
+            Debug.Log($"SingleNote size set: Size={noteSize}");
             Debug.Log($"RectTransform sizeDelta: {rectTransform.sizeDelta}");
             Debug.Log($"Image type: {noteImage?.type}, preserveAspect: {noteImage?.preserveAspect}");
         }

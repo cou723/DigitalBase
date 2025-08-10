@@ -2,33 +2,35 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEngine;
 using MusicGame.Data;
 
-namespace MusicGame.Chart
+namespace MusicGame.Staff
 {
     /// <summary>
     /// JSONファイルから譜面データを読み込むクラス
     /// plan.md 2.1の要件に対応
     /// </summary>
-    public static class ChartLoader
+    public static class MusicSheetLoader
     {
         /// <summary>
         /// StreamingAssetsからJSONファイルを読み込み、譜面データを取得
         /// </summary>
         /// <param name="fileName">JSONファイル名（例：test_chart.json）</param>
         /// <returns>読み込んだ楽曲データリスト</returns>
-        public static List<SongData> LoadChartsFromJson(string fileName)
+        public static List<MusicSheet> LoadFromJson(string fileName)
         {
             Debug.Log($"=== Loading Chart Data from {fileName} ===");
 
             string filePath = Path.Combine(Application.streamingAssetsPath, fileName);
+            Debug.Log($"[DEBUG] Full file path: {filePath}");
 
             // ファイル存在確認
             if (!File.Exists(filePath))
             {
                 Debug.LogError($"Chart file not found: {filePath}");
-                return new List<SongData>();
+                return new List<MusicSheet>();
             }
 
             try
@@ -36,20 +38,32 @@ namespace MusicGame.Chart
                 // JSONファイル読み込み
                 string jsonText = File.ReadAllText(filePath);
                 Debug.Log($"JSON file loaded successfully. Size: {jsonText.Length} characters");
+                Debug.Log($"[DEBUG] JSON content preview: {jsonText.Substring(0, Math.Min(200, jsonText.Length))}...");
 
                 // JSON解析
-                var wrapper = JsonUtility.FromJson<ChartJsonWrapper>(jsonText);
+                Debug.Log("[DEBUG] Starting JSON parsing with JsonUtility.FromJson<MusicSheetJsonWrapper>");
+                var wrapper = JsonUtility.FromJson<MusicSheetJsonWrapper>(jsonText);
 
-                if (wrapper == null || wrapper.songs == null)
+                if (wrapper == null)
                 {
-                    Debug.LogError("Failed to parse JSON or no songs found");
-                    return new List<SongData>();
+                    Debug.LogError("[DEBUG] JsonUtility.FromJson returned null - JSON structure mismatch");
+                    return new List<MusicSheet>();
                 }
 
-                Debug.Log($"Parsed {wrapper.songs.Count} songs from JSON");
+                if (wrapper.songs == null)
+                {
+                    Debug.LogError("[DEBUG] wrapper.songs is null - 'songs' field not found in JSON");
+                    return new List<MusicSheet>();
+                }
+
+                Debug.Log($"[DEBUG] JSON parsing successful - Found {wrapper.songs.Count} songs");
+                foreach (var song in wrapper.songs)
+                {
+                    Debug.Log($"[DEBUG] Song found: ID='{song.id}', Charts count={song.charts?.Count ?? 0}");
+                }
 
                 // データ変換とバリデーション
-                var songList = new List<SongData>();
+                var songList = new List<MusicSheet>();
                 foreach (var songJson in wrapper.songs)
                 {
                     var songData = ConvertJsonToSongData(songJson);
@@ -67,31 +81,48 @@ namespace MusicGame.Chart
             {
                 Debug.LogError($"Error loading chart data: {e.Message}");
                 Debug.LogError($"Stack trace: {e.StackTrace}");
-                return new List<SongData>();
+                return new List<MusicSheet>();
             }
         }
 
         /// <summary>
         /// 特定の楽曲と難易度を指定して譜面データを取得
         /// </summary>
-        public static ChartData? LoadSpecificChart(string fileName, string songId, string difficulty)
+        public static Data.Staff? LoadSpecificStaff(string fileName, string songId, string difficulty)
         {
-            var songs = LoadChartsFromJson(fileName);
+            Debug.Log($"[DEBUG] LoadSpecificStaff called: fileName='{fileName}', songId='{songId}', difficulty='{difficulty}'");
+
+            var songs = LoadFromJson(fileName);
+            Debug.Log($"[DEBUG] LoadFromJson returned {songs.Count} songs");
+
+            Debug.Log($"[DEBUG] Searching for songId: '{songId}' in loaded songs:");
+            foreach (var song in songs)
+            {
+                Debug.Log($"[DEBUG] Available song: ID='{song.id}' (Match: {song.id == songId})");
+            }
 
             var targetSong = songs.Find(song => song.id == songId);
             if (targetSong == null)
             {
-                Debug.LogError($"Song not found: {songId}");
+                Debug.LogError($"[DEBUG] Song not found: '{songId}' - Available IDs: [{string.Join(", ", songs.Select(s => $"'{s.id}'"))}]");
                 return null;
+            }
+
+            Debug.Log($"[DEBUG] Found target song: '{targetSong.id}'");
+            Debug.Log($"[DEBUG] Available difficulties in song:");
+            foreach (var chart in targetSong.staffs)
+            {
+                Debug.Log($"[DEBUG] Available difficulty: '{chart.difficultyName}' (Match: {chart.difficultyName == difficulty})");
             }
 
             var targetChart = targetSong.GetChart(difficulty);
             if (targetChart == null)
             {
-                Debug.LogError($"Difficulty not found: {difficulty} for song {songId}");
+                Debug.LogError($"[DEBUG] Difficulty not found: '{difficulty}' for song '{songId}' - Available: [{string.Join(", ", targetSong.staffs.Select(c => $"'{c.difficultyName}'"))}]");
                 return null;
             }
 
+            Debug.Log($"[DEBUG] Found target chart: '{targetChart.difficultyName}' with {targetChart.chartData.notes.Count} notes");
             Debug.Log($"Loaded specific chart: {songId} - {difficulty}");
             return targetChart.chartData;
         }
@@ -99,10 +130,14 @@ namespace MusicGame.Chart
         /// <summary>
         /// JSON構造からSongDataオブジェクトに変換
         /// </summary>
-        private static SongData? ConvertJsonToSongData(SongJsonData jsonData)
+        private static MusicSheet? ConvertJsonToSongData(SongJsonData jsonData)
         {
             try
             {
+                Debug.Log($"[DEBUG] Converting JSON to SongData: ID='{jsonData.id}'");
+                Debug.Log($"[DEBUG] Metadata: title='{jsonData.metadata.title}', artist='{jsonData.metadata.artist}'");
+                Debug.Log($"[DEBUG] Charts count: {jsonData.charts.Count}");
+
                 // SongMetadata作成
                 var metadata = new SongMetadata(
                     jsonData.metadata.title,
@@ -115,18 +150,23 @@ namespace MusicGame.Chart
                 };
 
                 // SongData作成
-                var songData = new SongData(jsonData.id, metadata);
+                var songData = new MusicSheet(jsonData.id, metadata);
+                Debug.Log($"[DEBUG] Created MusicSheet: ID='{songData.id}'");
 
                 // 各難易度の譜面データを変換
                 foreach (var chartJson in jsonData.charts)
                 {
-                    var chartData = ConvertJsonToChartData(chartJson.chartData);
-                    var diffChart = new DifficultyChart(
+                    Debug.Log($"[DEBUG] Processing chart: difficulty='{chartJson.difficultyName}', level={chartJson.difficultyLevel}");
+                    Debug.Log($"[DEBUG] Chart data: songId='{chartJson.chartData.songId}', BPM={chartJson.chartData.initialBpm}, notes={chartJson.chartData.notes.Count}");
+
+                    var chartData = ConvertJsonToStaff(chartJson.chartData);
+                    var diffChart = new DifficultyStaff(
                         chartJson.difficultyName,
                         chartJson.difficultyLevel,
                         chartData
                     );
-                    songData.charts.Add(diffChart);
+                    songData.staffs.Add(diffChart);
+                    Debug.Log($"[DEBUG] Added difficulty chart: '{diffChart.difficultyName}' with {chartData.notes.Count} notes");
                 }
 
                 return songData;
@@ -141,16 +181,17 @@ namespace MusicGame.Chart
         /// <summary>
         /// JSON構造からChartDataオブジェクトに変換
         /// </summary>
-        private static ChartData ConvertJsonToChartData(ChartJsonData jsonData)
+        private static Data.Staff ConvertJsonToStaff(StaffJsonData jsonData)
         {
-            var chartData = new ChartData(jsonData.songId, jsonData.initialBpm, jsonData.offset);
+            var staffData = new Data.Staff(jsonData.songId, jsonData.initialBpm, jsonData.offset);
+
 
             // BPM変化データ変換
             if (jsonData.bpmChanges != null)
             {
                 foreach (var bpmChangeJson in jsonData.bpmChanges)
                 {
-                    chartData.bpmChanges.Add(new BpmChange(bpmChangeJson.measurePosition, bpmChangeJson.newBpm));
+                    staffData.bpmChanges.Add(new BpmChange(bpmChangeJson.measurePosition, bpmChangeJson.newBpm));
                 }
             }
 
@@ -159,41 +200,40 @@ namespace MusicGame.Chart
             {
                 foreach (var noteJson in jsonData.notes)
                 {
-                    var noteData = new NoteData(
+                    var noteData = new MusicNote(
                         noteJson.measurePosition,
-                        noteJson.chordPattern,
-                        (NoteType)noteJson.noteType
+                        noteJson.chordPattern
                     )
                     {
                         rhythmLane = noteJson.rhythmLane
                     };
-                    chartData.notes.Add(noteData);
+                    staffData.notes.Add(noteData);
                 }
             }
 
-            return chartData;
+            return staffData;
         }
 
         /// <summary>
         /// 読み込んだ譜面データの詳細ログ出力
         /// plan.md 2.1の要件「Time: X秒, Pattern: 0101, Type: Scale/Rhythm」形式
         /// </summary>
-        public static void LogChartDetails(ChartData chartData)
+        public static void LogStaffDetails(Data.Staff staff)
         {
             Debug.Log("=== Detailed Chart Analysis ===");
-            chartData.LogChartInfo();
+            staff.LogInfo();
 
             Debug.Log("=== Note Details (plan.md 2.1 format) ===");
-            foreach (var note in chartData.notes)
+            foreach (var note in staff.notes)
             {
-                note.LogNoteInfo(chartData.initialBpm);
+                note.LogNoteInfo(staff.initialBpm);
             }
         }
     }
 
     // JSON構造体定義（JsonUtilityで解析するため）
     [Serializable]
-    public class ChartJsonWrapper
+    public class MusicSheetJsonWrapper
     {
         public List<SongJsonData> songs = null!;
     }
@@ -221,11 +261,11 @@ namespace MusicGame.Chart
     {
         public string difficultyName = null!;
         public int difficultyLevel;
-        public ChartJsonData chartData = null!;
+        public StaffJsonData chartData = null!;
     }
 
     [Serializable]
-    public class ChartJsonData
+    public class StaffJsonData
     {
         public string songId = null!;
         public float initialBpm;
@@ -247,6 +287,5 @@ namespace MusicGame.Chart
         public float measurePosition;
         public int rhythmLane;
         public int[] chordPattern = null!;
-        public int noteType; // 0=Scale, 1=Rhythm
     }
 }

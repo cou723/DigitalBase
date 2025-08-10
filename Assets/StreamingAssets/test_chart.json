@@ -22,50 +22,42 @@
               {
                 "measurePosition": 1.0,
                 "rhythmLane": 0,
-                "chordPattern": [0, 0, 0, 0],
-                "noteType": 1
+                "chordPattern": [0, 0, 0, 0]
               },
               {
                 "measurePosition": 2.0,
                 "rhythmLane": 0,
-                "chordPattern": [0, 0, 0, 1],
-                "noteType": 1
+                "chordPattern": [0, 0, 0, 1]
               },
               {
                 "measurePosition": 3.0,
                 "rhythmLane": 0,
-                "chordPattern": [0, 0, 1, 0],
-                "noteType": 1
+                "chordPattern": [0, 0, 1, 0]
               },
               {
                 "measurePosition": 4.0,
                 "rhythmLane": 0,
-                "chordPattern": [0, 0, 1, 1],
-                "noteType": 1
+                "chordPattern": [0, 0, 1, 1]
               },
               {
                 "measurePosition": 5.0,
                 "rhythmLane": 0,
-                "chordPattern": [0, 1, 0, 1],
-                "noteType": 1
+                "chordPattern": [0, 1, 0, 1]
               },
               {
                 "measurePosition": 6.0,
                 "rhythmLane": 0,
-                "chordPattern": [1, 0, 1, 0],
-                "noteType": 1
+                "chordPattern": [1, 0, 1, 0]
               },
               {
                 "measurePosition": 7.0,
                 "rhythmLane": 0,
-                "chordPattern": [1, 1, 1, 1],
-                "noteType": 1
+                "chordPattern": [1, 1, 1, 1]
               },
               {
                 "measurePosition": 8.0,
                 "rhythmLane": 0,
-                "chordPattern": [1, 1, 0, 0],
-                "noteType": 1
+                "chordPattern": [1, 1, 0, 0]
               }
             ]
           }

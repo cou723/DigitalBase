@@ -26,7 +26,7 @@ namespace MusicGame.Judgment
                 return Result.Failure<NoteView[]>("Active notes cannot be null");
 
             var rhythmNotes = activeNotes
-                .Where(note => note.OriginalNote.Type == NoteType.Rhythm)
+                .Where(note => note.OriginalNote.LaneType == NoteLaneType.Rhythm)
                 .Where(note => IsWithinJudgmentWindow(note.TimingMs, currentGameTimeMs, judgmentWindowMs))
                 .OrderBy(note => System.Math.Abs(note.TimingMs - currentGameTimeMs))
                 .ToArray();
@@ -124,7 +124,7 @@ namespace MusicGame.Judgment
                              absLa <= JudgmentConfig.GoodToleranceMs ? "Good Window" : "Miss Window";
 
             var timing = difference < 0 ? "Early" : difference > 0 ? "Late" : "Perfect";
-            
+
             return $"{windowStatus} ({timing}: {difference:F1}ms)";
         }
     }

@@ -1,7 +1,7 @@
 #nullable enable
 using UnityEngine;
 using CSharpFunctionalExtensions;
-using MusicGame.Core;
+using MusicGame.Data;
 
 namespace MusicGame.Display
 {
@@ -12,80 +12,22 @@ namespace MusicGame.Display
     /// </summary>
     public class NoteView
     {
-        public Data.Note OriginalNote { get; private set; }
+        public GameNote OriginalNote { get; private set; }
         public float TimingMs { get; private set; }
         public Vector2 Position { get; private set; }
         public Vector2 Size { get; private set; }
-        
-        private NoteView(Data.Note originalNote, float timingMs, Vector2 position, Vector2 size)
+        public readonly float MovePixelPerSec;
+
+        public NoteView(GameNote originalNote, float timingMs, Vector2 position, Vector2 size, float movePixelPerSec )
         {
             OriginalNote = originalNote;
             TimingMs = timingMs;
             Position = position;
             Size = size;
+            MovePixelPerSec = movePixelPerSec;
         }
-        
-        /// <summary>
-        /// AudioManager式Result型でのNoteView作成
-        /// fix_arch.md仕様: Noteから表示データへの変換
-        /// </summary>
-        public static Result<NoteView> CreateFromNote(Data.Note note, float bpm, float judgmentLineY, float spawnY)
-        {
-            return note.CalculateTimingMs(bpm)
-                .Bind(timingMs => CalculatePosition(note, judgmentLineY)
-                    .Bind(position => CalculateSize(note, bpm)
-                        .Map(size => new NoteView(note, timingMs, position, size))));
-        }
-        
-        /// <summary>
-        /// レーン位置からX座標を計算
-        /// 既存の仕様を維持: 音階75% + リズム25%
-        /// </summary>
-        private static Result<Vector2> CalculatePosition(Data.Note note, float judgmentLineY)
-        {
-            float screenWidth = Screen.width;
-            float x = note.Type switch
-            {
-                Data.NoteType.Scale => CalculateScaleLaneX(note.Lane, screenWidth),
-                Data.NoteType.Rhythm => CalculateRhythmLaneX(screenWidth),
-                _ => throw new System.ArgumentException($"Unknown note type: {note.Type}")
-            };
-            
-            // Y座標は判定ラインに配置（後でスポナーが開始位置に移動）
-            return Result.Success(new Vector2(x, judgmentLineY));
-        }
-        
-        private static float CalculateScaleLaneX(int lane, float screenWidth)
-        {
-            float scaleAreaWidth = screenWidth * 0.75f;
-            float laneWidth = scaleAreaWidth / 4f;
-            return (lane * laneWidth) + (laneWidth * 0.5f) - (screenWidth * 0.5f);
-        }
-        
-        private static float CalculateRhythmLaneX(float screenWidth)
-        {
-            float rhythmAreaStart = screenWidth * 0.75f;
-            float rhythmAreaWidth = screenWidth * 0.25f;
-            return rhythmAreaStart + (rhythmAreaWidth * 0.5f) - (screenWidth * 0.5f);
-        }
-        
-        /// <summary>
-        /// ノーツサイズを計算
-        /// 基本サイズ + 将来の長押し対応準備
-        /// </summary>
-        private static Result<Vector2> CalculateSize(Data.Note note, float bpm)
-        {
-            // 基本サイズ（旧設計から継承）
-            Vector2 baseSize = note.Type switch
-            {
-                Data.NoteType.Scale => new Vector2(80f, 5f), // 音階ノーツ
-                Data.NoteType.Rhythm => new Vector2(80f, 5f), // リズムノーツ
-                _ => new Vector2(80f, 5f)
-            };
-            
-            return Result.Success(baseSize);
-        }
-        
+
+
         /// <summary>
         /// ノーツの生成タイミングを計算（先行時間考慮）
         /// </summary>
@@ -93,7 +35,7 @@ namespace MusicGame.Display
         {
             return TimingMs - leadTimeMs;
         }
-        
+
         /// <summary>
         /// AudioManager式詳細ログ出力
         /// </summary>
@@ -101,7 +43,7 @@ namespace MusicGame.Display
         {
             return $"NoteView[{OriginalNote}, Timing:{TimingMs:F0}ms, Pos:({Position.x:F0},{Position.y:F0}), Size:({Size.x:F0}x{Size.y:F0})]";
         }
-        
+
         /// <summary>
         /// 指定時刻にスポーンすべきかを判定
         /// </summary>
@@ -110,5 +52,41 @@ namespace MusicGame.Display
             float spawnTime = CalculateSpawnTiming(leadTimeMs);
             return spawnTime <= currentTimeMs && spawnTime > currentTimeMs - deltaTimeMs;
         }
+
+        /// <summary>
+        /// 小節位置から時間に変換（仮実装）
+        /// </summary>
+        private float ConvertMeasureToTime(float measurePos, float bpm)
+        {
+            return measurePos * 4f * (60f / bpm);
+        }
+
+        /// <summary>
+        /// 拡張ノーツの持続時間から縦幅を計算
+        /// </summary>
+        /// <param name="duration">次のノーツまでの持続時間（秒）</param>
+        /// <returns>計算された縦幅（ピクセル）</returns>
+        // private float CalculateExtensionHeight(float duration)
+        // {
+        //     // 移動時間を取得（NoteObjectから）
+        //     float moveDuration = GetMoveDuration();
+
+        //     // 移動距離を仮定（spawnY - judgmentY）
+        //     float assumedTravelDistance = 500f; // デフォルト移動距離
+
+        //     // 速度を計算: 距離 / 時間
+        //     float calculatedSpeed = assumedTravelDistance / moveDuration;
+
+        //     // 持続時間 × 速度 = 縦幅
+        //     float calculatedHeight = duration * calculatedSpeed;
+
+        //     // 最小・最大値の制限（見た目の調整）
+        //     float minHeight = 20f;  // 最小20px
+        //     float maxHeight = 500f; // 最大500px
+
+        //     calculatedHeight = Mathf.Clamp(calculatedHeight, minHeight, maxHeight);
+
+        //     return calculatedHeight;
+        // }
     }
 }

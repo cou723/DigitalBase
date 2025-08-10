@@ -3,7 +3,7 @@ using UnityEngine;
 using MusicGame.Input;
 using MusicGame.UI;
 using MusicGame.Data;
-using MusicGame.Chart;
+using MusicGame.Staff;
 using MusicGame.Notes;
 using MusicGame.Judgment;
 using System.Collections.Generic;
@@ -24,21 +24,21 @@ namespace MusicGame.Core
         private UIManager uiManager;
 
         // 譜面データ管理（plan.md 2.1対応）
-        private ChartData currentChart;
-        private SongData currentSong;
+        private Data.Staff currentChart;
+        private MusicSheet currentSong;
 
         // Plan 2.3: ノーツ表示システム
         private NoteSpawner noteSpawner;
         private bool noteSystemInitialized = false;
 
         // モジュール3.1: リズム判定システム
-        private List<NoteData> activeRhythmNotes = new List<NoteData>();
+        private List<GameNote> activeRhythmNotes = new List<GameNote>();
         private float gameStartTime = 0f;
 
         private void Awake()
         {
             Debug.Log($"[GameManager] Awake called on {gameObject.name}");
-            
+
             // システム管理系コンポーネントを自動取得
             inputManager = FindFirstObjectByType<InputManager>();
             uiManager = FindFirstObjectByType<UIManager>();
@@ -61,9 +61,9 @@ namespace MusicGame.Core
         private void Start()
         {
             Debug.Log($"[GameManager] Start called on {gameObject.name}");
-            
+
             // 必須マネージャーが見つからない場合は早期終了
-            if (inputManager == null || uiManager == null) 
+            if (inputManager == null || uiManager == null)
             {
                 Debug.LogError("[GameManager] Required managers not found - early exit");
                 return;
@@ -134,7 +134,7 @@ namespace MusicGame.Core
             Debug.Log("=== Chart Loading Test Started (plan.md 2.1) ===");
 
             // JSONファイルから譜面データ読み込み
-            var songs = ChartLoader.LoadChartsFromJson("test_chart.json");
+            var songs = MusicSheetLoader.LoadFromJson("test_chart.json");
 
             if (songs.Count == 0)
             {
@@ -149,7 +149,7 @@ namespace MusicGame.Core
             var easyChart = currentSong.GetChart("Easy").EnsureNotNull("Easy difficulty not found").Tap((easyChart) =>
             {
                 currentChart = easyChart.chartData;
-                ChartLoader.LogChartDetails(currentChart);
+                MusicSheetLoader.LogStaffDetails(currentChart);
                 TestDifferentPatterns(easyChart.chartData);
             });
         }
@@ -157,7 +157,7 @@ namespace MusicGame.Core
         /// <summary>
         /// plan.md 2.1: 異なる音階パターンの解析テスト
         /// </summary>
-        private void TestDifferentPatterns(ChartData currentChart)
+        private void TestDifferentPatterns(Data.Staff currentChart)
         {
             Debug.Log("=== Pattern Analysis Test ===");
 
@@ -364,9 +364,6 @@ namespace MusicGame.Core
                     Debug.Log($"✓ Game start time set: {gameStartTime}");
                 }
 
-                // テスト用リズムノーツリスト作成
-                CreateTestRhythmNotes();
-
                 Debug.Log("✓ Rhythm Judgment System initialized successfully!");
                 Debug.Log($"- Active rhythm notes: {activeRhythmNotes.Count}");
                 Debug.Log("- Perfect: ±50ms, Great: ±100ms, Good: ±150ms, Miss: >±150ms");
@@ -376,32 +373,6 @@ namespace MusicGame.Core
             {
                 Debug.LogError($"Rhythm Judgment System initialization failed: {ex.Message}");
             }
-        }
-
-        /// <summary>
-        /// モジュール3.1: テスト用リズムノーツ作成
-        /// </summary>
-        private void CreateTestRhythmNotes()
-        {
-            activeRhythmNotes.Clear();
-
-            // 1秒間隔で10個のリズムノーツを配置（テスト用）
-            for (int i = 1; i <= 10; i++)
-            {
-                float noteTimingMs = i * 1000f; // 1秒、2秒、3秒...
-                int[] chordPattern = new int[] { i % 2, (i + 1) % 2, i % 2, (i + 1) % 2 }; // テストパターン
-
-                var noteData = new NoteData
-                {
-                    measurePosition = i,
-                    rhythmLane = 0,
-                    chordPattern = chordPattern
-                };
-
-                activeRhythmNotes.Add(noteData);
-            }
-
-            Debug.Log($"Created {activeRhythmNotes.Count} test rhythm notes");
         }
 
         /// <summary>
@@ -431,7 +402,7 @@ namespace MusicGame.Core
             if (judgmentResult.IsSuccess)
             {
                 var result = judgmentResult.Value;
-                
+
                 if (result == null)
                 {
                     // RhythmJudgmentSpec.md仕様: 判定窓外は判定しない
@@ -447,17 +418,17 @@ namespace MusicGame.Core
 
                 // 判定されたノーツを特定・削除
                 float targetTimingMs = inputTimingMs - result.TimingDifferenceMs;
-                var targetNote = activeRhythmNotes.FirstOrDefault(note => 
+                var targetNote = activeRhythmNotes.FirstOrDefault(note =>
                     System.Math.Abs(CalculateNoteTimingMs(note) - targetTimingMs) < 1f);
-                
+
                 if (targetNote != null)
                 {
                     // データリストからの削除
                     activeRhythmNotes.Remove(targetNote);
-                    
+
                     // 視覚的な削除（NoteSpawnerに削除依頼）
                     RemoveNoteVisually(targetNote);
-                    
+
                     Debug.Log($"[Note Management] Note consumed (visually removed), remaining: {activeRhythmNotes.Count}");
                 }
             }
@@ -471,10 +442,10 @@ namespace MusicGame.Core
         /// <summary>
         /// モジュール3.1: NoteDataからタイミング(ms)計算
         /// </summary>
-        private float CalculateNoteTimingMs(NoteData noteData)
+        private float CalculateNoteTimingMs(GameNote noteData)
         {
             // 簡易的な計算（実際のBPMベース計算は将来的に改善）
-            return noteData.measurePosition * 1000f;
+            return noteData.Beat * 1000f;
         }
 
         /// <summary>
@@ -501,14 +472,14 @@ namespace MusicGame.Core
             // 時差計算 (正: 遅押し, 負: 早押し)
             float timeDifference = inputTimingMs - nearestNoteTiming;
             string timingType = timeDifference > 0 ? "Late" : timeDifference < 0 ? "Early" : "Perfect";
-            
+
             Debug.Log($"[Debug] Nearest note distance: {timeDifference:+0.0;-0.0;0.0}ms ({timingType})");
         }
 
         /// <summary>
         /// 判定済みノートの視覚的削除（NoteData直接指定、O(1)効率）
         /// </summary>
-        private void RemoveNoteVisually(NoteData targetNote)
+        private void RemoveNoteVisually(GameNote targetNote)
         {
             if (noteSpawner == null)
             {
@@ -523,7 +494,7 @@ namespace MusicGame.Core
             }
 
             // NoteData直接渡し（最軽量方式）
-            Debug.Log($"[Visual Removal] Requesting removal of note at measurePosition {targetNote.measurePosition}");
+            Debug.Log($"[Visual Removal] Requesting removal of note at measurePosition {targetNote.Beat}");
             noteSpawner.RemoveNoteByData(targetNote);
         }
 

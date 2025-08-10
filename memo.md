@@ -1,0 +1,25 @@
+- 想定データフロー
+  - data.json: 譜面データが書かれたファイル
+  - MusicSheet.Staff.MusicNote: 音楽的な音符の集合なので、一つのリズムに対して一つ存在
+  - NoteView: 表示用のゲームにおけるノートなので、スケールノートとリズムノートが存在
+- 実際
+  - MusicSheetとSheetMusicが存在
+  - 現在MusicNoteとNote,NoteViewが存在している
+    - MusicNoteとNoteViewだけにしたい
+      - しなくていいかも
+      - MusicNote: 音楽的なノート
+      - GameNote(Note): ゲームにおけるノート
+      - NoteView: 表示用に立幅が調整されるノート
+      - 三段階にする必要はさておきそこまで悪い設計ではないな
+  - DisplayNoteDataがいるんだが！？
+    - NoteViewをけしてこれをNoteViewにする
+    - NoteViewはtypeを持っているが、MusicNoteからtypeが消えたので、typeを作る必要がある。
+      - 作成時に作れそうかな？
+      - MusicNoteをTypeごとに分けるならMusicNote to Noteみたいなところでやっていい気がする
+  - MusicNoteというかStaffから直接NoteViewを作ったほうがよさそう
+  - NoteDataってがもっともViewに近いデータ構造だったっぽい
+  - NoteViewがCalculateSizeを持っているが、どう考えてもこれじゃあできなさそう
+    - 長押しノートに対応するには次のノートまでの距離が必要
+    - そもそも長押しノートかどうかの判定ができていない気がする
+      - この判定はMusicSheetでやったほうがよさそう
+        - その計算結果はGameNoteにほじって形が無難かな
