@@ -43,16 +43,16 @@ namespace MusicGame.Data
         /// </summary>
         public void LogSongInfo()
         {
-            Debug.Log($"=== Song Data Info ===");
-            Debug.Log($"Song ID: {id}");
-            Debug.Log($"Title: {metadata.title}");
-            Debug.Log($"Artist: {metadata.artist}");
-            Debug.Log($"Duration: {metadata.duration}s");
-            Debug.Log($"Available Difficulties: {staffs.Count}");
+            // Debug.Log($"=== Song Data Info ===");
+            // Debug.Log($"Song ID: {id}");
+            // Debug.Log($"Title: {metadata.title}");
+            // Debug.Log($"Artist: {metadata.artist}");
+            // Debug.Log($"Duration: {metadata.duration}s");
+            // Debug.Log($"Available Difficulties: {staffs.Count}");
 
             foreach (var chart in staffs)
             {
-                Debug.Log($"  - {chart.difficultyName} (Level {chart.difficultyLevel}): {chart.chartData.notes.Count} notes"); // nullable enableエラー: chartDataがnullの可能性
+                // Debug.Log($"  - {chart.difficultyName} (Level {chart.difficultyLevel}): {chart.chartData.notes.Count} notes"); // nullable enableエラー: chartDataがnullの可能性
             }
         }
     }
@@ -118,7 +118,7 @@ namespace MusicGame.Data
         public void LogDifficultyInfo()
         {
             Debug.Log($"=== Difficulty: {difficultyName} (Level {difficultyLevel}) ===");
-            chartData.LogInfo();
+            // chartData.LogInfo();
         }
     }
 }

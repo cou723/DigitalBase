@@ -33,13 +33,8 @@ namespace MusicGame.Notes
 
             // 確実にImageがRectTransformサイズに従うように設定
             if (noteImage != null)
-            {
                 noteImage.type = Image.Type.Simple;
-            }
 
-            Debug.Log($"SingleNote size set: Size={noteSize}");
-            Debug.Log($"RectTransform sizeDelta: {rectTransform.sizeDelta}");
-            Debug.Log($"Image type: {noteImage?.type}, preserveAspect: {noteImage?.preserveAspect}");
         }
 
         // 継承により基底クラスのメソッドを直接使用

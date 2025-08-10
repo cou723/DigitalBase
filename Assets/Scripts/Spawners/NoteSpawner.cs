@@ -285,8 +285,6 @@ namespace MusicGame.Notes
         /// </summary>
         private void SpawnNoteView(NoteView noteView)
         {
-            Debug.Log($"[DEBUG] SpawnNoteView called: lane={noteView.OriginalNote.Lane}, beat={noteView.OriginalNote.Beat}, type={noteView.OriginalNote.Type}, timing={noteView.TimingMs:F1}ms");
-
             // ノーツタイプに応じた生成
             (noteView.OriginalNote.Type switch
             {
@@ -296,7 +294,6 @@ namespace MusicGame.Notes
             }).Tap(noteObj =>
             {
                 activeNotes.Add(noteObj);
-                Debug.Log($"[DEBUG] Successfully spawned GameObject for lane={noteView.OriginalNote.Lane}, beat={noteView.OriginalNote.Beat} - Total active: {activeNotes.Count}");
 
                 if (enableDetailedLogging)
                     Debug.Log($"[NoteSpawner] Spawned: {noteView} at {Time.time:F2}s");
@@ -311,8 +308,6 @@ namespace MusicGame.Notes
         /// </summary>
         private Result<GameObject> SpawnSingleNote(NoteView noteView)
         {
-            Debug.Log($"[DEBUG] SpawnSingleNote called: lane={noteView.OriginalNote.Lane}, spawnY={spawnY:F1}, judgmentLineY={judgmentLineY}");
-
             return singleNotePool.EnsureNotNull("[NoteSpawner] SingleNotePool not initialized!")
                 .Bind(pool => pool.GetSingleNote())
                 .Bind(singleNote =>

@@ -9,6 +9,7 @@ using MusicGame.Judgment;
 using System.Collections.Generic;
 using System.Linq;
 using CSharpFunctionalExtensions;
+using MusicGame.Audio;
 
 namespace MusicGame.Core
 {
@@ -37,7 +38,6 @@ namespace MusicGame.Core
 
         private void Awake()
         {
-            Debug.Log($"[GameManager] Awake called on {gameObject.name}");
 
             // システム管理系コンポーネントを自動取得
             inputManager = FindFirstObjectByType<InputManager>();
@@ -47,7 +47,7 @@ namespace MusicGame.Core
             ValidateManagers();
 
             // plan.md 2.1: 譜面データ読み込みテスト
-            TestChartLoading();
+            // TestChartLoading();
 
             // Plan 2.3: ノーツ表示システム初期化テスト
             InitializeNoteSystem();
@@ -55,12 +55,10 @@ namespace MusicGame.Core
             // モジュール3.1: リズム判定システム初期化
             InitializeJudgmentSystem();
 
-            Debug.Log("=== Game Manager Initialized ===");
         }
 
         private void Start()
         {
-            Debug.Log($"[GameManager] Start called on {gameObject.name}");
 
             // 必須マネージャーが見つからない場合は早期終了
             if (inputManager == null || uiManager == null)
@@ -69,17 +67,8 @@ namespace MusicGame.Core
                 return;
             }
 
-            Debug.Log("=== Music Game Started (Plan 1.2: UI System) ===");
-            // モジュール2.5.2: ノーツシステム開始メッセージ
             if (noteSystemInitialized)
             {
-                Debug.Log("=== モジュール2.5.2: Note Spawner System Started ===");
-                Debug.Log("- Test mode enabled: 30 seconds of notes at BPM 120");
-                Debug.Log("- Notes will spawn from top and move to judgment line");
-                Debug.Log("- Pool system managing up to 200 note objects");
-                Debug.Log($"NoteSpawner status: {noteSpawner?.GetDebugInfo()}");
-
-                // テスト楽曲の自動開始
                 StartTestSong();
             }
             else
@@ -95,9 +84,7 @@ namespace MusicGame.Core
         {
             noteSpawner.EnsureNotNull("noteSpawner is null - cannot start test song").Tap((noteSpawner) =>
             {
-                Debug.Log("=== Auto-starting test song ===");
                 noteSpawner.StartTestSong();
-                Debug.Log($"NoteSpawner after start: {noteSpawner.GetDebugInfo()}");
             });
         }
 
@@ -125,65 +112,7 @@ namespace MusicGame.Core
             enabled = false; // このコンポーネントを無効化
         }
 
-        /// <summary>
-        /// plan.md 2.1: 譜面データ読み込みテスト
-        /// テスト条件を満たすログ出力を実行
-        /// </summary>
-        private void TestChartLoading()
-        {
-            Debug.Log("=== Chart Loading Test Started (plan.md 2.1) ===");
 
-            // JSONファイルから譜面データ読み込み
-            var songs = MusicSheetLoader.LoadFromJson("test_chart.json");
-
-            if (songs.Count == 0)
-            {
-                Debug.LogError("No songs loaded from test_chart.json");
-                return;
-            }
-
-            // 最初の楽曲とEasy難易度を取得
-            currentSong = songs[0];
-            currentSong.LogSongInfo();
-
-            var easyChart = currentSong.GetChart("Easy").EnsureNotNull("Easy difficulty not found").Tap((easyChart) =>
-            {
-                currentChart = easyChart.chartData;
-                MusicSheetLoader.LogStaffDetails(currentChart);
-                TestDifferentPatterns(easyChart.chartData);
-            });
-        }
-
-        /// <summary>
-        /// plan.md 2.1: 異なる音階パターンの解析テスト
-        /// </summary>
-        private void TestDifferentPatterns(Data.Staff currentChart)
-        {
-            Debug.Log("=== Pattern Analysis Test ===");
-
-            if (currentChart.notes.Count == 0)
-            {
-                Debug.LogError("No chart data available for pattern test");
-                return;
-            }
-
-            // 異なるパターンを分析
-            var uniquePatterns = new System.Collections.Generic.HashSet<string>();
-
-            // foreach (var note in currentChart.notes)
-            // {
-            //     string pattern = note.GetPatternString();
-            //     int value = note.GetPatternValue();
-
-            //     if (uniquePatterns.Add(pattern)) // 新しいパターンの場合のみログ
-            //     {
-            //         Debug.Log($"Pattern Analysis: {pattern} -> Value: {value} (C3 + {value} semitones)");
-            //     }
-            // }
-
-            Debug.Log($"Total unique patterns found: {uniquePatterns.Count}");
-            Debug.Log("=== Pattern Analysis Completed ===");
-        }
 
         // 注意: InputManagerが既にスペースキーでの状態表示を実装済み
         // 重複を避けるため、GameManagerからのスペースキー処理は削除
@@ -218,7 +147,7 @@ namespace MusicGame.Core
         /// </summary>
         private void InitializeNoteSystem()
         {
-            Debug.Log("=== モジュール2.5.2: NoteSpawner Initialization Started ===");
+            // Debug.Log("=== モジュール2.5.2: NoteSpawner Initialization Started ===");
 
             // NoteSpawnerコンポーネントを自動取得
             noteSpawner = FindFirstObjectByType<NoteSpawner>();
@@ -226,46 +155,17 @@ namespace MusicGame.Core
             if (noteSpawner != null)
             {
                 noteSystemInitialized = true;
-                Debug.Log("NoteSpawner (Module 2.5.2) found and initialized successfully!");
-                Debug.Log("- Queue<NoteView> spawning system active");
-                Debug.Log("- BPM-based timing calculations enabled");
-                Debug.Log("- Note Container ready for spawned objects");
-                Debug.Log($"- Debug info: {noteSpawner.GetDebugInfo()}");
+                // Debug.Log("NoteSpawner (Module 2.5.2) found and initialized successfully!");
+                // Debug.Log("- Queue<NoteView> spawning system active");
+                // Debug.Log("- BPM-based timing calculations enabled");
+                // Debug.Log("- Note Container ready for spawned objects");
+                // Debug.Log($"- Debug info: {noteSpawner.GetDebugInfo()}");
             }
             else
             {
                 Debug.LogWarning("NoteSpawner component not found in scene. Please add NoteSpawner to a GameObject.");
                 noteSystemInitialized = false;
             }
-        }
-
-
-        /// <summary>
-        /// NoteContainerを取得または作成（事前配置優先）
-        /// </summary>
-        private Transform GetOrCreateNoteContainer()
-        {
-            // まず既存のNoteContainerを検索
-            var existingContainer = GameObject.Find("NoteContainer");
-            if (existingContainer != null)
-            {
-                // 適切な親（Canvas）配下にあるかチェック
-                var canvas = FindFirstObjectByType<Canvas>();
-                if (canvas != null && IsChildOfCanvas(existingContainer.transform, canvas.transform))
-                {
-                    Debug.Log("Using existing NoteContainer from scene");
-                    return existingContainer.transform;
-                }
-                else
-                {
-                    Debug.LogWarning("Existing NoteContainer found but not under Canvas. Moving to Canvas.");
-                    MoveToCanvas(existingContainer, canvas);
-                    return existingContainer.transform;
-                }
-            }
-
-            // 既存のNoteContainerがない場合は作成
-            return CreateNoteContainer();
         }
 
         /// <summary>
@@ -283,91 +183,18 @@ namespace MusicGame.Core
         }
 
         /// <summary>
-        /// NoteContainerをCanvas下に移動してRectTransformに変更
-        /// </summary>
-        private void MoveToCanvas(GameObject container, Canvas canvas)
-        {
-            if (canvas == null) return;
-
-            // RectTransformがない場合は追加
-            var rectTransform = container.GetComponent<RectTransform>();
-            if (rectTransform == null)
-            {
-                // Transformを削除してRectTransformに変更
-                DestroyImmediate(container.GetComponent<Transform>());
-                rectTransform = container.AddComponent<RectTransform>();
-            }
-
-            // Canvasの子オブジェクトとして設定
-            container.transform.SetParent(canvas.transform, false);
-
-            // フルスクリーンサイズに設定
-            rectTransform.anchorMin = Vector2.zero;
-            rectTransform.anchorMax = Vector2.one;
-            rectTransform.sizeDelta = Vector2.zero;
-            rectTransform.anchoredPosition = Vector2.zero;
-
-            Debug.Log($"NoteContainer moved to Canvas: {canvas.name}");
-        }
-
-        /// <summary>
-        /// ノーツ表示用のコンテナ作成
-        /// </summary>
-        private Transform CreateNoteContainer()
-        {
-            // 既存のCanvasを検索
-            var canvas = FindFirstObjectByType<Canvas>();
-            if (canvas == null)
-            {
-                Debug.LogError("Canvas not found! Notes need UI Canvas to display properly.");
-                return null;
-            }
-
-            // ノーツコンテナ作成
-            var container = new GameObject("NoteContainer");
-            var rectTransform = container.AddComponent<RectTransform>();
-
-            // Canvasの子オブジェクトとして設定
-            container.transform.SetParent(canvas.transform, false);
-
-            // フルスクリーンサイズに設定
-            rectTransform.anchorMin = Vector2.zero;
-            rectTransform.anchorMax = Vector2.one;
-            rectTransform.sizeDelta = Vector2.zero;
-            rectTransform.anchoredPosition = Vector2.zero;
-
-            Debug.Log($"Note Container created under Canvas: {canvas.name}");
-            return container.transform;
-        }
-
-        /// <summary>
         /// モジュール3.1: リズム判定システム初期化
         /// </summary>
         private void InitializeJudgmentSystem()
         {
-            Debug.Log("=== モジュール3.1: Rhythm Judgment System Initialization ===");
-
             try
             {
-                // InputManagerのリズムイベントにサブスクライブ
-                if (inputManager != null)
+                inputManager.EnsureNotNull("Input Manager Not Set").Tap(inputManager =>
                 {
                     InputManager.OnRhythmKeyPressed += HandleRhythmInput;
-                    Debug.Log("✓ Subscribed to InputManager rhythm events");
-                }
-
-                // ゲーム開始時間設定
-                gameStartTime = Time.time;
-                if (inputManager != null)
-                {
+                    gameStartTime = Time.time;
                     inputManager.SetGameStartTime(gameStartTime);
-                    Debug.Log($"✓ Game start time set: {gameStartTime}");
-                }
-
-                Debug.Log("✓ Rhythm Judgment System initialized successfully!");
-                Debug.Log($"- Active rhythm notes: {activeRhythmNotes.Count}");
-                Debug.Log("- Perfect: ±50ms, Great: ±100ms, Good: ±150ms, Miss: >±150ms");
-                Debug.Log("- Press J/K/L keys to test rhythm judgment");
+                });
             }
             catch (System.Exception ex)
             {

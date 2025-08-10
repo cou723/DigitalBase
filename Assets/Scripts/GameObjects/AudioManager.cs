@@ -233,7 +233,6 @@ namespace MusicGame.Audio
         /// </summary>
         private void LogScaleMapping()
         {
-            Debug.Log("=== Scale Pattern Mapping (Test: C2 Base) ===");
             for (int i = 0; i < SCALE_PATTERN_COUNT; i += SCALE_LANES_COUNT)
             {
                 string line = "";
@@ -243,9 +242,7 @@ namespace MusicGame.Audio
                     string noteName = GetNoteNameForPattern(j);
                     line += $"  {binary}={noteName}";
                 }
-                Debug.Log(line);
             }
-            Debug.Log("Ready for real-time pattern monitoring.");
         }
 
         /// <summary>
@@ -258,7 +255,6 @@ namespace MusicGame.Audio
             {
                 audioSource.volume = volume;
             }
-            Debug.Log($"Audio Volume set to: {volume}");
         }
 
         /// <summary>

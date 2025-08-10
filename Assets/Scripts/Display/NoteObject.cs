@@ -110,7 +110,7 @@ namespace MusicGame.Notes
             // オブジェクト表示
             gameObject.SetActive(true);
 
-            Debug.Log($"NoteObject activated: LaneType={noteView.OriginalNote.LaneType}, Pattern={noteView.OriginalNote.Type}, Lane={laneIndex}");
+
         }
 
         /// <summary>

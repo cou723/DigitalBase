@@ -28,7 +28,6 @@ namespace MusicGame.Notes
             ActivateNoteBase(displayData, startY, judgmentY, laneIndex, travelTimeSeconds);
 
             string typeInfo = $"Extended({displayData.OriginalNote.Type})";
-            Debug.Log($"LongNote activated: {typeInfo}, Pattern=OMITTED, TravelTime={travelTimeSeconds}s");
         }
 
         /// <summary>
