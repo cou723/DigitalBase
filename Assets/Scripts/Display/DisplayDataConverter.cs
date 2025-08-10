@@ -4,6 +4,7 @@ using System.Linq;
 using UnityEngine;
 using CSharpFunctionalExtensions;
 using MusicGame.Data;
+using MusicGame.Core;
 
 namespace MusicGame.Display
 {
@@ -11,7 +12,7 @@ namespace MusicGame.Display
     /// 表示用譜面データクラス
     /// Plan 2.4: 元の譜面データを表示用に変換したデータを格納
     /// </summary>
-    public class DisplayChartData
+    public class DisplayStaffData
     {
         public string songId { get; set; } = "";
         public float initialBpm { get; set; }
@@ -30,6 +31,7 @@ namespace MusicGame.Display
             Debug.Log($"Song ID: {songId}, BPM: {initialBpm}");
             Debug.Log($"Total Notes: {totalNotes} (Single: {singleNotes}, Extended: {extendedNotes})");
         }
+
     }
 
     /// <summary>
@@ -47,57 +49,84 @@ namespace MusicGame.Display
         }
 
         /// <summary>
-        /// 譜面データを表示用データに変換
+        /// Staffを表示用データに変換
         /// </summary>
-        public Result<DisplayChartData> ConvertToDisplayData(ChartData originalChart)
+        public Result<DisplayStaffData> ConvertToDisplayData(Staff originalStaff, string songId = "unknown", float bpm = 120f, float offset = 0f)
         {
             try
             {
-                if (originalChart == null)
+                if (originalStaff == null)
                 {
-                    return Result.Failure<DisplayChartData>("Original chart data is null");
+                    return Result.Failure<DisplayStaffData>("Original staff is null");
                 }
 
-                var displayChart = new DisplayChartData
+                var displayStaff = new DisplayStaffData
                 {
-                    songId = originalChart.songId,
-                    initialBpm = originalChart.initialBpm > 0 ? originalChart.initialBpm : defaultBpm,
-                    offset = originalChart.offset,
-                    bpmChanges = originalChart.bpmChanges ?? new List<BpmChange>()
+                    songId = songId,
+                    initialBpm = bpm > 0 ? bpm : defaultBpm,
+                    offset = offset,
+                    bpmChanges = new List<BpmChange>()
                 };
 
-                // ノーツデータを時系列でソート
-                var sortedNotes = originalChart.notes
-                    .OrderBy(n => n.measurePosition)
-                    .ToList();
+                // Staffから音階ノーツとリズムノーツを分離
+                var scaleNotes = originalStaff.GetNotesByType(NoteType.Scale).ToList();
+                var rhythmNotes = originalStaff.GetNotesByType(NoteType.Rhythm).ToList();
 
-                // 音階ノーツとリズムノーツを分離して処理
-                var scaleNotes = sortedNotes.Where(n => n.noteType == NoteType.Scale).ToList();
-                var rhythmNotes = sortedNotes.Where(n => n.noteType == NoteType.Rhythm).ToList();
+                // Note → NoteData変換（音階ノーツ）
+                var scaleNoteDataList = ConvertNotesToNoteData(scaleNotes);
+                var rhythmNoteDataList = ConvertNotesToNoteData(rhythmNotes);
 
                 // 音階ノーツを拡張ノーツに変換
-                var displayScaleNotes = ConvertScaleNotesToExtendedNotes(scaleNotes, displayChart.initialBpm);
+                var displayScaleNotes = ConvertScaleNotesToExtendedNotes(scaleNoteDataList, displayStaff.initialBpm);
 
                 // リズムノーツは通常ノーツとして変換
-                var displayRhythmNotes = rhythmNotes
+                var displayRhythmNotes = rhythmNoteDataList
                     .Select(n => new DisplayNoteData(n))
                     .ToList();
 
                 // 結合して時系列でソート
-                displayChart.displayNotes = displayScaleNotes
+                displayStaff.displayNotes = displayScaleNotes
                     .Concat(displayRhythmNotes)
                     .OrderBy(n => n.startTime)
                     .ToList();
 
-                // Debug.Log($"DisplayDataConverter: Converted {originalChart.notes.Count} notes to {displayChart.totalNotes} display notes");
-                // Debug.Log($"Extended notes created: {displayChart.extendedNotes}");
+                // Debug.Log($"DisplayDataConverter: Converted {originalStaff.Notes.Count} notes to {displayStaff.totalNotes} display notes");
+                // Debug.Log($"Extended notes created: {displayStaff.extendedNotes}");
 
-                return Result.Success(displayChart);
+                return Result.Success(displayStaff);
             }
             catch (System.Exception ex)
             {
-                return Result.Failure<DisplayChartData>($"Conversion failed: {ex.Message}");
+                return Result.Failure<DisplayStaffData>($"Conversion failed: {ex.Message}");
             }
+        }
+
+        /// <summary>
+        /// Note配列をNoteData配列に変換
+        /// </summary>
+        private List<NoteData> ConvertNotesToNoteData(List<Note> notes)
+        {
+            var noteDataList = new List<NoteData>();
+            
+            foreach (var note in notes)
+            {
+                var noteData = new NoteData
+                {
+                    measurePosition = note.Beat,
+                    rhythmLane = 0,
+                    noteType = note.Type
+                };
+
+                // chordPatternの設定（音階ノーツの場合）
+                if (note.Type == NoteType.Scale)
+                {
+                    noteData.chordPattern[note.Lane] = 1;
+                }
+
+                noteDataList.Add(noteData);
+            }
+
+            return noteDataList;
         }
 
         /// <summary>
@@ -106,6 +135,7 @@ namespace MusicGame.Display
         /// </summary>
         private List<DisplayNoteData> ConvertScaleNotesToExtendedNotes(List<NoteData> scaleNotes, float bpm)
         {
+            Debug.Log("ConvertScaleNotesToExtendedNotes");
             if (scaleNotes.Count == 0)
                 return new List<DisplayNoteData>();
 
@@ -232,10 +262,10 @@ namespace MusicGame.Display
         /// <summary>
         /// 変換結果の統計情報をログ出力
         /// </summary>
-        public static void LogConversionStats(ChartData original, DisplayChartData display)
+        public static void LogConversionStats(Staff original, DisplayStaffData display)
         {
             Debug.Log("=== Display Data Conversion Stats ===");
-            Debug.Log($"Original notes: {original.notes.Count}");
+            Debug.Log($"Original notes: {original.Notes.Count}");
             Debug.Log($"Display notes: {display.totalNotes}");
             Debug.Log($"Single notes: {display.singleNotes}");
             Debug.Log($"Extended notes: {display.extendedNotes}");

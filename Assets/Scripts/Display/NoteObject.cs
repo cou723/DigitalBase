@@ -3,6 +3,8 @@ using UnityEngine;
 using UnityEngine.UI;
 using MusicGame.Data;
 using MusicGame.Display;
+using MusicGame.Core;
+using CSharpFunctionalExtensions;
 
 namespace MusicGame.Notes
 {
@@ -16,10 +18,21 @@ namespace MusicGame.Notes
     {
         private Color scaleNoteColor = Color.blue;
         private Color rhythmNoteColor = Color.red;
-        private float noteSpeed = 300f; // pixels per second
-        private Vector2 defaultNoteSize = new(80, 4); // 全ノーツ統一サイズ
+        private Color judgmentWindowColor = Color.yellow; // 判定窓内の色
+        private Vector2 defaultNoteSize = new(80, 4);
 
-        // UI コンポーネント（RequireComponentで保証、子クラスからアクセス可能）
+        // 線形補間による移動管理
+        private float moveStartTime;
+        private float moveDuration;
+        private Vector2 startPosition;
+        private Vector2 endPosition;
+        private bool isMoving = false;
+
+        // 色変更状態管理
+        private Color originalColor;
+        private bool isInJudgmentWindow = false;
+
+        // UI コンポーネント
         protected RectTransform rectTransform;
         protected Image noteImage;
 
@@ -50,50 +63,22 @@ namespace MusicGame.Notes
 
         private void Awake()
         {
-            // RequireComponentで保証されたコンポーネント取得を強制実行
-            EnsureComponentsExist();
-
-            // 初期状態は非アクティブ
+            InitComponent();
             DeactivateNote();
         }
 
         /// <summary>
         /// 必要なコンポーネントの存在を確実にする
         /// </summary>
-        protected void EnsureComponentsExist()
+        protected void InitComponent()
         {
-            // RectTransform取得（複数回試行）
             rectTransform = GetComponent<RectTransform>();
-            if (rectTransform == null)
-            {
-                // Transform→RectTransformへの変換を試行
-                var transform = GetComponent<Transform>();
-                if (transform != null)
-                {
-                    DestroyImmediate(transform);
-                }
-                rectTransform = gameObject.AddComponent<RectTransform>();
-                Debug.LogWarning($"NoteObject: Added RectTransform component to {gameObject.name}");
-            }
+            rectTransform.sizeDelta = defaultNoteSize; // 統一サイズ
+            rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
+            rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            rectTransform.pivot = new Vector2(0.5f, 0f); // 下端中央基準に統一
 
-            // RectTransformの基本設定を確実に行う
-            if (rectTransform != null)
-            {
-                rectTransform.sizeDelta = defaultNoteSize; // 統一サイズ
-                rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
-                rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                rectTransform.pivot = new Vector2(0.5f, 0f); // 下端中央基準に統一
-            }
-
-            // Image取得
             noteImage = GetComponent<Image>();
-            if (noteImage == null)
-            {
-                noteImage = gameObject.AddComponent<Image>();
-                Debug.LogWarning($"NoteObject: Added Image component to {gameObject.name}");
-            }
-            
-            // Imageの基本設定
             noteImage.color = Color.blue;
             noteImage.sprite = null; // デフォルトの白いスプライトを使用
             noteImage.type = Image.Type.Simple; // Simple型でRectTransformサイズに従う
@@ -103,23 +88,32 @@ namespace MusicGame.Notes
         /// 共通のノーツアクティベート処理
         /// 基本設定後、子クラスの具体的な見た目設定を呼び出し
         /// </summary>
-        protected virtual void ActivateNoteBase(NoteData data, float startY, float judgmentY, int laneIndex)
+        protected virtual void ActivateNoteBase(NoteData data, float startY, float judgmentY, int laneIndex, float travelTimeSeconds = 1.0f)
         {
-            // コンポーネント確実性チェック
-            EnsureComponentsExist();
+            InitComponent();
 
             noteData = data;
             isActive = true;
             judgmentLineY = judgmentY;
 
-            // 位置設定
-            var position = rectTransform.anchoredPosition;
-            position.y = startY;
-            position.x = CalculateLanePositionX(laneIndex);
-            rectTransform.anchoredPosition = position;
+            // 線形補間移動の設定
+            float laneX = CalculateLanePositionX(laneIndex);
+            startPosition = new Vector2(laneX, startY);
+            endPosition = new Vector2(laneX, judgmentY);
+
+            // 移動開始
+            moveStartTime = Time.time;
+            moveDuration = travelTimeSeconds;
+            isMoving = true;
+
+            // 初期位置を設定
+            rectTransform.anchoredPosition = startPosition;
 
             // 基本的な色設定とImage設定
-            noteImage.color = data.noteType == NoteType.Scale ? scaleNoteColor : rhythmNoteColor;
+            // ノーツタイプに応じた色設定
+            originalColor = data.noteType == NoteType.Scale ? scaleNoteColor : rhythmNoteColor;
+            noteImage.color = originalColor;
+            isInJudgmentWindow = false;
             noteImage.type = Image.Type.Simple; // 子クラスで変更可能だが、デフォルトはSimple
             noteImage.preserveAspect = false; // 子クラスで変更可能だが、デフォルトはfalse
 
@@ -147,17 +141,29 @@ namespace MusicGame.Notes
             gameObject.SetActive(false);
         }
 
+
         /// <summary>
         /// ノーツの位置を更新（毎フレーム呼び出し）
+        /// 線形補間による時間ベース移動
         /// </summary>
         public void UpdatePosition(float deltaTime)
         {
-            if (!isActive || rectTransform == null) return;
+            if (!isActive || rectTransform == null || !isMoving) return;
 
-            // 下向きに移動
-            var position = rectTransform.anchoredPosition;
-            position.y -= noteSpeed * deltaTime;
-            rectTransform.anchoredPosition = position;
+            // 経過時間を計算
+            float elapsedTime = Time.time - moveStartTime;
+            float t = elapsedTime / moveDuration;
+
+            if (t >= 1.0f)
+            {
+                // 移動完了
+                t = 1.0f;
+                isMoving = false;
+            }
+
+            // 線形補間で位置を計算
+            Vector2 currentPosition = Vector2.Lerp(startPosition, endPosition, t);
+            rectTransform.anchoredPosition = currentPosition;
         }
 
         /// <summary>
@@ -167,6 +173,35 @@ namespace MusicGame.Notes
         {
             return isActive && CurrentY <= judgmentLineY;
         }
+
+        /// <summary>
+        /// 判定窓内に入った時の色変更
+        /// </summary>
+        public void SetJudgmentWindowState(bool inWindow)
+        {
+            if (isInJudgmentWindow == inWindow) return; // 既に同じ状態なら何もしない
+
+            isInJudgmentWindow = inWindow;
+
+            if (noteImage != null)
+            {
+                noteImage.color = inWindow ? judgmentWindowColor : originalColor;
+
+                if (inWindow)
+                {
+                    Debug.Log($"[Note Color] Note entered judgment window - changed to yellow");
+                }
+                else
+                {
+                    Debug.Log($"[Note Color] Note exited judgment window - restored to original color");
+                }
+            }
+        }
+
+        /// <summary>
+        /// 現在判定窓内にいるかどうか
+        /// </summary>
+        public bool IsInJudgmentWindow => isInJudgmentWindow;
 
         /// <summary>
         /// レーン位置からX座標を計算
@@ -194,19 +229,104 @@ namespace MusicGame.Notes
         }
 
         /// <summary>
-        /// ノーツの移動速度を設定
+        /// ノーツの移動時間を設定（線形補間用）
         /// </summary>
-        public void SetNoteSpeed(float speed)
+        public void SetMoveDuration(float duration)
         {
-            noteSpeed = Mathf.Max(50f, speed); // 最小50px/s
+            moveDuration = Mathf.Max(0.1f, duration); // 最小0.1秒
         }
 
         /// <summary>
-        /// 現在のノーツ移動速度を取得
+        /// 移動中のノーツの速度を動的に変更
+        /// 現在の位置を基準に新しい移動時間を設定
         /// </summary>
-        public float GetNoteSpeed()
+        public void ChangeMoveSpeed(float newDuration)
         {
-            return noteSpeed;
+            if (!isMoving || !isActive) return;
+            
+            newDuration = Mathf.Max(0.1f, newDuration); // 最小0.1秒
+            
+            // 現在の進行状況を取得
+            float currentProgress = GetMoveProgress();
+            Vector2 currentPos = rectTransform.anchoredPosition;
+            
+            // 残り移動距離を計算
+            float remainingProgress = 1.0f - currentProgress;
+            if (remainingProgress <= 0.01f) return; // ほぼ完了している場合は変更しない
+            
+            // 新しい移動時間で残りの移動を設定
+            float newMoveDuration = newDuration * remainingProgress;
+            
+            // 移動パラメータを更新
+            moveStartTime = Time.time;
+            moveDuration = newMoveDuration;
+            startPosition = currentPos;
+            // endPositionはそのまま
+            
+            Debug.Log($"[NoteObject] Speed changed: Progress={currentProgress:F2}, NewDuration={newMoveDuration:F2}s, Remaining={remainingProgress:F2}");
+        }
+
+        /// <summary>
+        /// 現在のノーツ移動時間を取得
+        /// </summary>
+        public float GetMoveDuration()
+        {
+            return moveDuration;
+        }
+
+        /// <summary>
+        /// 移動の進行状況を取得（0.0-1.0）
+        /// </summary>
+        public float GetMoveProgress()
+        {
+            if (!isMoving) return 1.0f;
+
+            float elapsedTime = Time.time - moveStartTime;
+            return Mathf.Clamp01(elapsedTime / moveDuration);
+        }
+
+        /// <summary>
+        /// 移動速度を倍率で変更（1.0が標準、2.0で2倍速、0.5で半分速）
+        /// </summary>
+        public void ChangeSpeedMultiplier(float multiplier)
+        {
+            multiplier = Mathf.Max(0.1f, multiplier); // 最小0.1倍
+            float newDuration = moveDuration / multiplier;
+            ChangeMoveSpeed(newDuration);
+        }
+
+        /// <summary>
+        /// 全てのアクティブノーツの移動速度を変更する静的メソッド
+        /// </summary>
+        public static void ChangeAllNotesSpeed(float newDuration)
+        {
+            var allNotes = FindObjectsByType<NoteObject>(FindObjectsSortMode.None);
+            foreach (var note in allNotes)
+            {
+                if (note.IsActive)
+                {
+                    note.ChangeMoveSpeed(newDuration);
+                }
+            }
+            
+            Debug.Log($"[NoteObject] Changed speed for {allNotes.Length} notes to {newDuration}s");
+        }
+
+        /// <summary>
+        /// 全てのアクティブノーツの移動速度を倍率で変更する静的メソッド
+        /// </summary>
+        public static void ChangeAllNotesSpeedMultiplier(float multiplier)
+        {
+            var allNotes = FindObjectsByType<NoteObject>(FindObjectsSortMode.None);
+            foreach (var note in allNotes)
+            {
+                if (note.IsActive)
+                {
+                    note.ChangeSpeedMultiplier(multiplier);
+                }
+            }
+            
+            Debug.Log($"[NoteObject] Changed speed multiplier for {allNotes.Length} notes to {multiplier}x");
         }
     }
 }

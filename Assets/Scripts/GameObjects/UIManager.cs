@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using MusicGame.Input;
 using MusicGame.Core;
+using MusicGame.Notes; // NoteSpawner用のusing追加
 using System.Linq;
 using CSharpFunctionalExtensions;
 
@@ -158,7 +159,51 @@ namespace MusicGame.UI
             {
                 judgmentLineImage = judgmentImage;
                 judgmentLineImage.color = judgmentLineColor;
-                Debug.Log("Found JudgmentLine");
+                
+                // NoteSpawnerの判定ライン位置と同期
+                SyncJudgmentLinePosition();
+                
+                Debug.Log("Found JudgmentLine and synced position");
+            }
+            else
+            {
+                Debug.LogWarning("JudgmentLine not found in scene - judgment line will not be visible");
+            }
+        }
+
+        /// <summary>
+        /// 判定ラインの位置をNoteSpawnerと同期
+        /// </summary>
+        private void SyncJudgmentLinePosition()
+        {
+            var noteSpawner = FindFirstObjectByType<NoteSpawner>();
+            if (noteSpawner != null && judgmentLineImage != null)
+            {
+                var rectTransform = judgmentLineImage.GetComponent<RectTransform>();
+                if (rectTransform != null)
+                {
+                    // NoteSpawnerのjudgmentLineY値を取得
+                    var judgmentLineYField = noteSpawner.GetType().GetField("judgmentLineY", 
+                        System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    
+                    if (judgmentLineYField != null)
+                    {
+                        float judgmentY = (float)judgmentLineYField.GetValue(noteSpawner);
+                        var position = rectTransform.anchoredPosition;
+                        position.y = judgmentY;
+                        rectTransform.anchoredPosition = position;
+                        
+                        Debug.Log($"[UI] Judgment line position synced to Y={judgmentY}");
+                    }
+                    else
+                    {
+                        Debug.LogWarning("Could not access NoteSpawner judgmentLineY field");
+                    }
+                }
+            }
+            else
+            {
+                Debug.LogWarning("NoteSpawner not found - cannot sync judgment line position");
             }
         }
         

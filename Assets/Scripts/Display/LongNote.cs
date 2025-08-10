@@ -21,15 +21,15 @@ namespace MusicGame.Notes
         /// <summary>
         /// 長押しノーツのアクティベート処理
         /// </summary>
-        public void ActivateNote(DisplayNoteData displayData, float startY, float judgmentY, int laneIndex)
+        public void ActivateNote(DisplayNoteData displayData, float startY, float judgmentY, int laneIndex, float travelTimeSeconds = 1.0f)
         {
             displayNoteData = displayData;
             
             // 基底クラスの共通処理を実行
-            ActivateNoteBase(displayData.originalNoteData, startY, judgmentY, laneIndex);
+            ActivateNoteBase(displayData.originalNoteData, startY, judgmentY, laneIndex, travelTimeSeconds);
             
             string typeInfo = $"Extended({displayData.displayType})";
-            Debug.Log($"LongNote activated: {typeInfo}, Pattern={displayData.PatternString}");
+            Debug.Log($"LongNote activated: {typeInfo}, Pattern={displayData.PatternString}, TravelTime={travelTimeSeconds}s");
         }
         
         /// <summary>
@@ -83,17 +83,23 @@ namespace MusicGame.Notes
         }
         
         /// <summary>
-        /// 拡張ノーツの持続時間とノーツ速度から縦幅を計算
+        /// 拡張ノーツの持続時間から縦幅を計算
         /// </summary>
         /// <param name="duration">次のノーツまでの持続時間（秒）</param>
         /// <returns>計算された縦幅（ピクセル）</returns>
         private float CalculateExtensionHeight(float duration)
         {
-            // ノーツ速度を取得（NoteObjectから）
-            float noteSpeed = GetNoteSpeed();
+            // 移動時間を取得（NoteObjectから）
+            float moveDuration = GetMoveDuration();
             
-            // 持続時間 × ノーツ速度 = 縦幅
-            float calculatedHeight = duration * noteSpeed;
+            // 移動距離を仮定（spawnY - judgmentY）
+            float assumedTravelDistance = 500f; // デフォルト移動距離
+            
+            // 速度を計算: 距離 / 時間
+            float calculatedSpeed = assumedTravelDistance / moveDuration;
+            
+            // 持続時間 × 速度 = 縦幅
+            float calculatedHeight = duration * calculatedSpeed;
             
             // 最小・最大値の制限（見た目の調整）
             float minHeight = 20f;  // 最小20px
@@ -104,14 +110,6 @@ namespace MusicGame.Notes
             return calculatedHeight;
         }
         
-        /// <summary>
-        /// 基底クラスからノーツ速度を取得
-        /// </summary>
-        /// <returns>ノーツ速度（px/s）</returns>
-        private new float GetNoteSpeed()
-        {
-            return base.GetNoteSpeed();
-        }
         
         /// <summary>
         /// 長押しノーツ用の非アクティブ化オーバーライド

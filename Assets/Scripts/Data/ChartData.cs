@@ -2,6 +2,8 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using CSharpFunctionalExtensions;
+using MusicGame.Core;
 
 namespace MusicGame.Data
 {
@@ -48,6 +50,61 @@ namespace MusicGame.Data
             Debug.Log($"Audio Offset: {offset}s");
             Debug.Log($"BPM Changes: {bpmChanges.Count}");
             Debug.Log($"Total Notes: {notes.Count}");
+        }
+
+        /// <summary>
+        /// ChartData→Staff変換メソッド
+        /// NoteDataの音階パターン（chordPattern）をNote形式に展開
+        /// </summary>
+        public Result<Staff> ConvertToStaff()
+        {
+            var convertedNotes = new List<Note>();
+
+            foreach (var noteData in notes)
+            {
+                if (noteData.noteType == NoteType.Rhythm)
+                {
+                    // リズムノーツ（レーン4に配置）
+                    var rhythmNoteResult = Note.Create(4, noteData.noteType, noteData.measurePosition);
+                    if (rhythmNoteResult.IsFailure)
+                    {
+                        return Result.Failure<Staff>($"Failed to create rhythm note: {rhythmNoteResult.Error}");
+                    }
+                    convertedNotes.Add(rhythmNoteResult.Value);
+
+                    // リズムノーツに対応する音階ノーツも生成（chordPatternの各ビットをレーン0-3に展開）
+                    for (int lane = 0; lane < 4; lane++)
+                    {
+                        if (noteData.chordPattern[lane] == 1)
+                        {
+                            var scaleNoteResult = Note.Create(lane, NoteType.Scale, noteData.measurePosition);
+                            if (scaleNoteResult.IsFailure)
+                            {
+                                return Result.Failure<Staff>($"Failed to create scale note for lane {lane}: {scaleNoteResult.Error}");
+                            }
+                            convertedNotes.Add(scaleNoteResult.Value);
+                        }
+                    }
+                }
+                else if (noteData.noteType == NoteType.Scale)
+                {
+                    // 純粋な音階ノーツ（chordPatternの各ビットをレーン0-3に展開）
+                    for (int lane = 0; lane < 4; lane++)
+                    {
+                        if (noteData.chordPattern[lane] == 1)
+                        {
+                            var scaleNoteResult = Note.Create(lane, noteData.noteType, noteData.measurePosition);
+                            if (scaleNoteResult.IsFailure)
+                            {
+                                return Result.Failure<Staff>($"Failed to create scale note for lane {lane}: {scaleNoteResult.Error}");
+                            }
+                            convertedNotes.Add(scaleNoteResult.Value);
+                        }
+                    }
+                }
+            }
+
+            return Staff.Create(convertedNotes);
         }
     }
 

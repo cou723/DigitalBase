@@ -23,39 +23,32 @@ namespace MusicGame.Core
             foreach (var item in source)
                 action(item);
         }
-        
-        /// <summary>
-        /// オブジェクトのnullチェックをResult型で実行
-        /// </summary>
-        public static Result<T> EnsureNotNull<T>(this T? obj, string errorMessage) where T : class =>
-            obj != null 
-                ? Result.Success(obj) 
-                : Result.Failure<T>(errorMessage);
-                
-        /// <summary>
-        /// Transform（Component）のnullチェックをResult型で実行
-        /// </summary>
-        public static Result<Transform> EnsureNotNull(this Transform? obj, string errorMessage) =>
-            obj != null 
-                ? Result.Success(obj) 
-                : Result.Failure<Transform>(errorMessage);
-                
-        /// <summary>
-        /// RectTransform（UI Component）のnullチェックをResult型で実行
-        /// </summary>
-        public static Result<Transform> EnsureNotNull(this RectTransform? obj, string errorMessage) =>
-            obj != null 
-                ? Result.Success((Transform)obj) 
-                : Result.Failure<Transform>(errorMessage);
-                
+
+
+        // /// <summary>
+        // /// Transform（Component）のnullチェックをResult型で実行
+        // /// </summary>
+        // public static Result<Transform> EnsureNotNull(this Transform? obj, string errorMessage) =>
+        //     obj != null
+        //         ? Result.Success(obj)
+        //         : Result.Failure<Transform>(errorMessage);
+
+        // /// <summary>
+        // /// RectTransform（UI Component）のnullチェックをResult型で実行
+        // /// </summary>
+        // public static Result<Transform> EnsureNotNull(this RectTransform? obj, string errorMessage) =>
+        //     obj != null
+        //         ? Result.Success((Transform)obj)
+        //         : Result.Failure<Transform>(errorMessage);
+
         /// <summary>
         /// 文字列の空・ヌルチェックをResult型で実行
         /// </summary>
         public static Result<string> EnsureNotNullOrEmpty(this string? str, string errorMessage) =>
-            !string.IsNullOrEmpty(str) 
-                ? Result.Success(str) 
+            !string.IsNullOrEmpty(str)
+                ? Result.Success(str)
                 : Result.Failure<string>(errorMessage);
-                
+
         /// <summary>
         /// 複数のResult<T>を結合して、全て成功時のみ成功を返す
         /// </summary>
@@ -63,7 +56,7 @@ namespace MusicGame.Core
         {
             var resultList = results.ToList();
             var failures = resultList.Where(r => r.IsFailure).ToList();
-            
+
             if (failures.Any())
             {
                 var errorMessages = failures.Select(f => f.Error);
@@ -73,21 +66,21 @@ namespace MusicGame.Core
             var successValues = resultList.Select(r => r.Value).ToList();
             return Result.Success(successValues);
         }
-        
+
         /// <summary>
         /// 条件が真の場合のみ値を返すOption型風の拡張
         /// </summary>
         public static T? WhereNotNull<T>(this T? value) where T : class =>
             value;
-            
+
         /// <summary>
         /// インデックス付きSelect（LINQ補完）
         /// </summary>
         public static IEnumerable<TResult> SelectWithIndex<T, TResult>(
-            this IEnumerable<T> source, 
+            this IEnumerable<T> source,
             Func<T, int, TResult> selector) =>
             source.Select(selector);
-            
+
         /// <summary>
         /// パターン番号の有効性をチェック
         /// </summary>

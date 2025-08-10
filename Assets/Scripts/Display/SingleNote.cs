@@ -16,12 +16,12 @@ namespace MusicGame.Notes
         /// <summary>
         /// 単押しノーツのアクティベート処理
         /// </summary>
-        public void ActivateNote(NoteData data, float startY, float judgmentY, int laneIndex)
+        public void ActivateNote(NoteData data, float startY, float judgmentY, int laneIndex, float travelTimeSeconds = 1.0f)
         {
             // 基底クラスの共通処理を実行
-            ActivateNoteBase(data, startY, judgmentY, laneIndex);
+            ActivateNoteBase(data, startY, judgmentY, laneIndex, travelTimeSeconds);
 
-            Debug.Log($"SingleNote activated: Type={data.noteType}, Pattern={data.GetPatternString()}");
+            Debug.Log($"SingleNote activated: Type={data.noteType}, Pattern={data.GetPatternString()}, TravelTime={travelTimeSeconds}s");
         }
 
         /// <summary>

@@ -2,7 +2,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using MusicGame.Audio;
-using MusicGame.Core;
+using System;
 using System.Linq;
 
 namespace MusicGame.Input
@@ -11,9 +11,12 @@ namespace MusicGame.Input
     /// 音楽ゲームの入力システム管理
     /// A,S,D,Fキー（音階レーン）とJ,K,Lキー（リズムレーン）の入力を管理
     /// CLAUDE.mdの推奨事項に従った新Input System実装
+    /// モジュール3.1: リズム判定システム連携対応
     /// </summary>
     public class InputManager : MonoBehaviour
     {
+        // モジュール3.1: リズム判定イベント
+        public static event Action<float, int> OnRhythmKeyPressed; // タイミング(ms), 音階パターン
         private InputActionMap gameplayMap;
         private InputAction[] scaleActions = new InputAction[4]; // A, S, D, F
         private InputAction[] rhythmActions = new InputAction[3]; // J, K, L
@@ -21,6 +24,9 @@ namespace MusicGame.Input
 
         // AudioManager参照（リズムイベント連携用）
         private AudioManager audioManager;
+
+        // モジュール3.1: ゲーム開始時間（判定タイミング計算用）
+        private float gameStartTime = 0f;
 
         private void Awake()
         {
@@ -78,7 +84,7 @@ namespace MusicGame.Input
             var scaleSetups = scaleActions
                 .Select((action, index) => new { Action = action, Index = index })
                 .ToList();
-            
+
             foreach (var setup in scaleSetups)
                 SetupScaleActionCallbacks(setup.Action, setup.Index);
 
@@ -86,7 +92,7 @@ namespace MusicGame.Input
             var rhythmSetups = rhythmActions
                 .Select((action, index) => new { Action = action, Index = index })
                 .ToList();
-                
+
             foreach (var setup in rhythmSetups)
                 SetupRhythmActionCallbacks(setup.Action, setup.Index);
 
@@ -124,7 +130,14 @@ namespace MusicGame.Input
 
         private void OnRhythmHit(int laneIndex)
         {
-            // リズムイベント発生時にAudioManagerで音階パターンを再生
+            // モジュール3.1: リズム判定システム統合
+            float currentGameTimeMs = GetCurrentGameTimeMs();
+            int scalePattern = GetCurrentScalePattern();
+
+            // リズム判定イベント発行
+            OnRhythmKeyPressed?.Invoke(currentGameTimeMs, scalePattern);
+
+            // 既存のAudioManager連携も維持
             if (audioManager != null)
             {
                 audioManager.PlayCurrentScalePattern();
@@ -234,7 +247,7 @@ namespace MusicGame.Input
                 })
                 .Select(lane => $"Scale Lane {lane.Index + 1} ({lane.Key}): {(lane.Pressed ? "PRESSED" : "Released")}")
                 .ToList();
-                
+
             foreach (var state in laneStates)
                 Debug.Log(state);
 
@@ -250,6 +263,28 @@ namespace MusicGame.Input
             int scalePattern = GetCurrentScalePattern();
             string binaryString = System.Convert.ToString(scalePattern, 2).PadLeft(4, '0');
             Debug.Log($"Scale Pattern: {binaryString} (Decimal: {scalePattern}) - Pressed: {GetPressedScaleKeys()}");
+        }
+
+        /// <summary>
+        /// モジュール3.1: ゲーム開始時間設定（GameManagerから呼ばれる）
+        /// </summary>
+        public void SetGameStartTime(float startTime)
+        {
+            gameStartTime = startTime;
+        }
+
+        /// <summary>
+        /// モジュール3.1: 現在のゲーム時間をミリ秒で取得
+        /// </summary>
+        private float GetCurrentGameTimeMs()
+        {
+            if (gameStartTime == 0f)
+            {
+                // ゲーム開始時間が設定されていない場合はUnity時間を使用
+                return Time.time * 1000f;
+            }
+
+            return (Time.time - gameStartTime) * 1000f;
         }
     }
 }
